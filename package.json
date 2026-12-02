@@ -1,0 +1,16 @@
+{
+  "name": "twinforge",
+  "version": "0.1.0",
+  "private": true,
+  "description": "TwinForge — 3D Smart Factory, Colour Sorting & AWS IoT TwinMaker Digital Twin",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "npm run dev --workspace=@twinforge/web",
+    "build": "npm run build --workspace=@twinforge/shared-types && npm run build --workspace=@twinforge/web",
+    "typecheck": "npm run typecheck --workspace=@twinforge/shared-types && npm run typecheck --workspace=@twinforge/web",
+    "test": "npm run test --workspace=@twinforge/web"
+  }
+}

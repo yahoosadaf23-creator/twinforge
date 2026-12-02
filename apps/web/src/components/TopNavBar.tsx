@@ -5,6 +5,7 @@ import {
   Boxes,
   Cpu,
   LayoutDashboard,
+  Radio,
   ShieldCheck,
   WifiOff,
 } from 'lucide-react';
@@ -14,6 +15,7 @@ export const TopNavBar: React.FC = () => {
   const runState = useFactoryStore((s) => s.runState);
   const simTimeSec = useFactoryStore((s) => s.simTimeSec);
   const dataSourceMode = useFactoryStore((s) => s.dataSourceMode);
+  const backendStatus = useFactoryStore((s) => s.backendStatus);
   const userSession = useFactoryStore((s) => s.userSession);
 
   const formatTime = (sec: number) => {
@@ -41,7 +43,7 @@ export const TopNavBar: React.FC = () => {
             <div className="flex items-center gap-2">
               <span className="text-sm font-bold tracking-wider text-white">TWINFORGE</span>
               <span className="rounded bg-aws-orange/15 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-aws-orange">
-                PHASE 3
+                PHASE 4
               </span>
             </div>
             <p className="text-[11px] text-slate-400">3D Smart Factory & Digital Twin</p>
@@ -89,11 +91,33 @@ export const TopNavBar: React.FC = () => {
         </div>
 
         <div
-          title="Running local software simulation. AWS IoT TwinMaker connects in Phase 5."
+          title={
+            dataSourceMode === 'SIMULATOR_BACKEND'
+              ? `Connected to Node.js Simulator Backend (${backendStatus})`
+              : 'Running local in-browser simulation. Connect backend in Admin Settings.'
+          }
           className="hidden items-center gap-1.5 rounded-full border border-slate-700 bg-navy-800 px-2.5 py-1 font-mono text-[11px] text-slate-300 sm:flex"
         >
-          <WifiOff className="h-3 w-3 text-telemetry-yellow" />
-          <span>{dataSourceMode === 'LOCAL_MOCK' ? 'LOCAL SIMULATION' : 'AWS TWINMAKER'}</span>
+          {dataSourceMode === 'SIMULATOR_BACKEND' ? (
+            <Radio
+              className={`h-3 w-3 ${
+                backendStatus === 'CONNECTED'
+                  ? 'text-telemetry-green'
+                  : backendStatus === 'ERROR'
+                  ? 'text-telemetry-red'
+                  : 'text-telemetry-yellow'
+              }`}
+            />
+          ) : (
+            <WifiOff className="h-3 w-3 text-telemetry-yellow" />
+          )}
+          <span>
+            {dataSourceMode === 'LOCAL_MOCK'
+              ? 'LOCAL SIMULATION'
+              : dataSourceMode === 'SIMULATOR_BACKEND'
+              ? `SIMULATOR MQTT (${backendStatus})`
+              : 'AWS TWINMAKER'}
+          </span>
         </div>
 
         <div className="hidden items-center gap-1.5 rounded-lg border border-navy-700 bg-navy-800/80 px-2.5 py-1 text-xs text-slate-300 md:flex">

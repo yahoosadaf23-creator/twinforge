@@ -139,7 +139,7 @@ export interface ControlStationState {
 }
 
 export type SimulationRunState = 'IDLE' | 'RUNNING' | 'PAUSED';
-export type DataSourceMode = 'LOCAL_MOCK' | 'AWS_CONNECTED';
+export type DataSourceMode = 'LOCAL_MOCK' | 'SIMULATOR_BACKEND' | 'AWS_CONNECTED';
 export type CameraPreset = 'orbit' | 'top' | 'isometric' | 'follow-truck';
 
 export type SelectableEntity =
@@ -220,4 +220,74 @@ export interface UserSession {
   username: string;
   role: 'ADMIN' | 'OPERATOR' | 'VIEWER';
   authProvider: 'LOCAL_MOCK' | 'COGNITO';
+}
+
+export interface DeviceShadowDocument {
+  thingName: string;
+  desired: Record<string, unknown>;
+  reported: Record<string, unknown>;
+  delta: Record<string, unknown>;
+  version: number;
+  updatedAt: number;
+}
+
+export interface MqttMessageLog {
+  id: string;
+  topic: string;
+  payload: Record<string, unknown>;
+  timestamp: number;
+  direction: 'PUBLISH' | 'SUBSCRIBE';
+}
+
+export type SimulationCommand =
+  | { type: 'SIM_START' }
+  | { type: 'SIM_PAUSE' }
+  | { type: 'SIM_RESUME' }
+  | { type: 'SIM_RESET' }
+  | { type: 'SIM_SET_SPEED'; speedMultiplier: number }
+  | { type: 'SIM_TOGGLE_AUTO_SPAWN' }
+  | { type: 'SIM_SET_SPAWN_INTERVAL'; seconds: number }
+  | { type: 'SIM_SET_COLOR_DIST'; distribution: ColorDistribution }
+  | { type: 'SIM_SET_SEED'; seed: number }
+  | { type: 'BOX_GENERATE'; color?: BoxColor }
+  | { type: 'CONVEYOR_TOGGLE' }
+  | { type: 'CONVEYOR_SET_SPEED'; speed: number }
+  | { type: 'SCANNER_TOGGLE' }
+  | { type: 'LOADER_TOGGLE' }
+  | { type: 'TRUCK_SET_MODE'; mode: TruckOperatingMode }
+  | { type: 'TRUCK_TOGGLE_HEADLIGHTS' }
+  | { type: 'TRUCK_SET_CAPACITY'; capacity: number }
+  | { type: 'TRUCK_SET_CHARGING_THRESHOLD'; thresholdPct: number }
+  | { type: 'TRUCK_SET_BATTERY'; batteryPct: number }
+  | { type: 'TRUCK_DISPATCH'; target: ZoneId | 'LOADING_DOCK' | 'CHARGING_STATION' }
+  | { type: 'TRUCK_MANUAL_LOAD' }
+  | { type: 'TRUCK_MANUAL_UNLOAD' }
+  | { type: 'TRUCK_STOP' }
+  | { type: 'TRUCK_RESUME' }
+  | { type: 'OBSTACLE_TOGGLE'; id: string }
+  | { type: 'FAULT_INJECT'; fault: FaultType }
+  | { type: 'FAULT_CLEAR_ALL' }
+  | { type: 'ALERT_RESOLVE'; id: string };
+
+export interface FactorySnapshot {
+  runState: SimulationRunState;
+  speedMultiplier: number;
+  simTimeSec: number;
+  seed: number;
+  autoSpawnEnabled: boolean;
+  spawnIntervalSec: number;
+  colorDistribution: ColorDistribution;
+  conveyor: ConveyorState;
+  scanner: ScannerState;
+  loader: LoaderState;
+  truck: TruckState;
+  zones: Record<ZoneId, StorageZoneState>;
+  chargingStation: ChargingStationState;
+  controlStation: ControlStationState;
+  boxes: BoxEntity[];
+  obstacles: ObstacleEntity[];
+  deliveryHistory: DeliveryRecord[];
+  telemetryHistory: TelemetrySample[];
+  alerts: FactoryAlert[];
+  metrics: FactoryMetrics;
 }

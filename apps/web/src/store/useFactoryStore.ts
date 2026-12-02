@@ -9,10 +9,12 @@ import type {
   ConveyorState,
   DataSourceMode,
   DeliveryRecord,
+  DeviceShadowDocument,
   FactoryAlert,
   FactoryMetrics,
   FaultType,
   LoaderState,
+  MqttMessageLog,
   ObstacleEntity,
   ScannerState,
   SelectableEntity,
@@ -40,7 +42,7 @@ import {
   getTruckDestinationCoords,
 } from './factoryLayout';
 import { SeededRng, pickWeightedColor, simulateRgbScan } from '../services/seededRng';
-import { localFactoryAdapter } from '../services/factoryAdapter';
+import { localFactoryAdapter, remoteSimulatorClient } from '../services/factoryAdapter';
 import { calculateAStarPath } from '../engine/pathfinding/astar';
 import { stepTruckController } from '../engine/devices/truckController';
 import { hasZoneCapacity } from '../engine/devices/storageManager';
@@ -178,7 +180,15 @@ export interface FactoryStoreState {
   selectedEntity: SelectableEntity | null;
   userSession: UserSession;
 
+  backendStatus: 'DISCONNECTED' | 'CONNECTING' | 'CONNECTED' | 'ERROR';
+  backendError: string | null;
+  mqttMode: string | null;
+  shadows: Record<string, DeviceShadowDocument>;
+  mqttLogs: MqttMessageLog[];
+
   // Actions
+  connectBackendSimulator: () => void;
+  disconnectBackendSimulator: () => void;
   startSimulation: () => void;
   pauseSimulation: () => void;
   resumeSimulation: () => void;
@@ -296,8 +306,74 @@ export const useFactoryStore = create<FactoryStoreState>((set, get) => ({
     authProvider: 'LOCAL_MOCK',
   },
 
+  backendStatus: 'DISCONNECTED',
+  backendError: null,
+  mqttMode: null,
+  shadows: {},
+  mqttLogs: [],
+
+  connectBackendSimulator: () => {
+    set({
+      dataSourceMode: 'SIMULATOR_BACKEND',
+      backendStatus: 'CONNECTING',
+      backendError: null,
+    });
+    remoteSimulatorClient.connect(
+      (msg) => {
+        const snap = msg.snapshot;
+        set({
+          runState: snap.runState,
+          speedMultiplier: snap.speedMultiplier,
+          simTimeSec: snap.simTimeSec,
+          seed: snap.seed,
+          autoSpawnEnabled: snap.autoSpawnEnabled,
+          spawnIntervalSec: snap.spawnIntervalSec,
+          colorDistribution: snap.colorDistribution,
+          conveyor: snap.conveyor,
+          scanner: snap.scanner,
+          loader: snap.loader,
+          truck: snap.truck,
+          zones: snap.zones,
+          chargingStation: snap.chargingStation,
+          controlStation: snap.controlStation,
+          boxes: snap.boxes,
+          obstacles: snap.obstacles,
+          deliveryHistory: snap.deliveryHistory,
+          telemetryHistory: snap.telemetryHistory,
+          alerts: snap.alerts,
+          metrics: snap.metrics,
+          shadows: msg.shadows,
+          mqttMode: msg.mqttMode,
+          mqttLogs: msg.mqttLogs,
+        });
+      },
+      (status, message) => {
+        set({
+          backendStatus: status,
+          backendError: message ?? null,
+        });
+      }
+    );
+  },
+
+  disconnectBackendSimulator: () => {
+    remoteSimulatorClient.disconnect();
+    set({
+      dataSourceMode: 'LOCAL_MOCK',
+      backendStatus: 'DISCONNECTED',
+      backendError: null,
+      mqttMode: null,
+      shadows: {},
+      mqttLogs: [],
+    });
+  },
+
   startSimulation: () => {
     const state = get();
+    if (state.dataSourceMode === 'SIMULATOR_BACKEND') {
+      void remoteSimulatorClient.sendCommand({ type: 'SIM_START' });
+      return;
+    }
     set({ runState: 'RUNNING' });
     if (state.boxes.length === 0) {
       get().generateBox();
@@ -311,6 +387,10 @@ export const useFactoryStore = create<FactoryStoreState>((set, get) => ({
   },
 
   pauseSimulation: () => {
+    if (get().dataSourceMode === 'SIMULATOR_BACKEND') {
+      void remoteSimulatorClient.sendCommand({ type: 'SIM_PAUSE' });
+      return;
+    }
     set({ runState: 'PAUSED' });
     localFactoryAdapter.publishEvent({
       timestamp: Date.now(),
@@ -321,6 +401,10 @@ export const useFactoryStore = create<FactoryStoreState>((set, get) => ({
   },
 
   resumeSimulation: () => {
+    if (get().dataSourceMode === 'SIMULATOR_BACKEND') {
+      void remoteSimulatorClient.sendCommand({ type: 'SIM_RESUME' });
+      return;
+    }
     set({ runState: 'RUNNING' });
     localFactoryAdapter.publishEvent({
       timestamp: Date.now(),
@@ -331,6 +415,10 @@ export const useFactoryStore = create<FactoryStoreState>((set, get) => ({
   },
 
   resetSimulation: () => {
+    if (get().dataSourceMode === 'SIMULATOR_BACKEND') {
+      void remoteSimulatorClient.sendCommand({ type: 'SIM_RESET' });
+      return;
+    }
     rng = new SeededRng(DEFAULT_SEED);
     set({
       runState: 'IDLE',
@@ -360,17 +448,44 @@ export const useFactoryStore = create<FactoryStoreState>((set, get) => ({
     });
   },
 
-  setSpeedMultiplier: (speed) => set({ speedMultiplier: Math.max(0.25, Math.min(4, speed)) }),
+  setSpeedMultiplier: (speed) => {
+    if (get().dataSourceMode === 'SIMULATOR_BACKEND') {
+      void remoteSimulatorClient.sendCommand({ type: 'SIM_SET_SPEED', speedMultiplier: speed });
+      return;
+    }
+    set({ speedMultiplier: Math.max(0.25, Math.min(4, speed)) });
+  },
 
-  toggleAutoSpawn: () => set((s) => ({ autoSpawnEnabled: !s.autoSpawnEnabled })),
+  toggleAutoSpawn: () => {
+    if (get().dataSourceMode === 'SIMULATOR_BACKEND') {
+      void remoteSimulatorClient.sendCommand({ type: 'SIM_TOGGLE_AUTO_SPAWN' });
+      return;
+    }
+    set((s) => ({ autoSpawnEnabled: !s.autoSpawnEnabled }));
+  },
 
-  setSpawnIntervalSec: (seconds) =>
-    set({ spawnIntervalSec: Math.max(1.0, Math.min(12, seconds)) }),
+  setSpawnIntervalSec: (seconds) => {
+    if (get().dataSourceMode === 'SIMULATOR_BACKEND') {
+      void remoteSimulatorClient.sendCommand({ type: 'SIM_SET_SPAWN_INTERVAL', seconds });
+      return;
+    }
+    set({ spawnIntervalSec: Math.max(1.0, Math.min(12, seconds)) });
+  },
 
-  setColorDistribution: (dist) => set({ colorDistribution: { ...dist } }),
+  setColorDistribution: (dist) => {
+    if (get().dataSourceMode === 'SIMULATOR_BACKEND') {
+      void remoteSimulatorClient.sendCommand({ type: 'SIM_SET_COLOR_DIST', distribution: dist });
+      return;
+    }
+    set({ colorDistribution: { ...dist } });
+  },
 
   generateBox: (forcedColor) => {
     const state = get();
+    if (state.dataSourceMode === 'SIMULATOR_BACKEND') {
+      void remoteSimulatorClient.sendCommand({ type: 'BOX_GENERATE', color: forcedColor });
+      return;
+    }
     const intakeBlocked = state.boxes.some(
       (b) => (b.status === 'ON_CONVEYOR' || b.status === 'CREATED') && b.conveyorProgress < 0.14
     );
@@ -426,6 +541,7 @@ export const useFactoryStore = create<FactoryStoreState>((set, get) => ({
 
   stepSimulation: (rawDtSec) => {
     const state = get();
+    if (state.dataSourceMode === 'SIMULATOR_BACKEND') return;
     if (state.runState !== 'RUNNING') return;
 
     const dt = Math.min(rawDtSec, 0.05) * state.speedMultiplier;
@@ -701,73 +817,116 @@ export const useFactoryStore = create<FactoryStoreState>((set, get) => ({
     }
   },
 
-  toggleConveyor: () =>
+  toggleConveyor: () => {
+    if (get().dataSourceMode === 'SIMULATOR_BACKEND') {
+      void remoteSimulatorClient.sendCommand({ type: 'CONVEYOR_TOGGLE' });
+      return;
+    }
     set((s) => ({
       conveyor: {
         ...s.conveyor,
         status: s.conveyor.status === 'RUNNING' ? 'STOPPED' : 'RUNNING',
       },
-    })),
+    }));
+  },
 
-  setConveyorSpeed: (speed) =>
+  setConveyorSpeed: (speed) => {
+    if (get().dataSourceMode === 'SIMULATOR_BACKEND') {
+      void remoteSimulatorClient.sendCommand({ type: 'CONVEYOR_SET_SPEED', speed });
+      return;
+    }
     set((s) => ({
       conveyor: {
         ...s.conveyor,
         speedMetersPerSec: Math.max(0.5, Math.min(5.0, speed)),
       },
-    })),
+    }));
+  },
 
-  toggleScanner: () =>
+  toggleScanner: () => {
+    if (get().dataSourceMode === 'SIMULATOR_BACKEND') {
+      void remoteSimulatorClient.sendCommand({ type: 'SCANNER_TOGGLE' });
+      return;
+    }
     set((s) => ({
       scanner: {
         ...s.scanner,
         status: s.scanner.status === 'RUNNING' ? 'STOPPED' : 'RUNNING',
       },
-    })),
+    }));
+  },
 
-  toggleLoader: () =>
+  toggleLoader: () => {
+    if (get().dataSourceMode === 'SIMULATOR_BACKEND') {
+      void remoteSimulatorClient.sendCommand({ type: 'LOADER_TOGGLE' });
+      return;
+    }
     set((s) => ({
       loader: {
         ...s.loader,
         status: s.loader.status === 'RUNNING' ? 'STOPPED' : 'RUNNING',
       },
-    })),
+    }));
+  },
 
-  setTruckMode: (mode) =>
+  setTruckMode: (mode) => {
+    if (get().dataSourceMode === 'SIMULATOR_BACKEND') {
+      void remoteSimulatorClient.sendCommand({ type: 'TRUCK_SET_MODE', mode });
+      return;
+    }
     set((s) => ({
       truck: {
         ...s.truck,
         mode,
-        // Clear fault on mode switch if recovering manually
         status: s.truck.status === 'FAULT' ? 'IDLE' : s.truck.status,
       },
-    })),
+    }));
+  },
 
-  toggleTruckHeadlights: () =>
+  toggleTruckHeadlights: () => {
+    if (get().dataSourceMode === 'SIMULATOR_BACKEND') {
+      void remoteSimulatorClient.sendCommand({ type: 'TRUCK_TOGGLE_HEADLIGHTS' });
+      return;
+    }
     set((s) => ({
       truck: {
         ...s.truck,
         headlightsOn: !s.truck.headlightsOn,
       },
-    })),
+    }));
+  },
 
-  setTruckCapacity: (capacity) =>
+  setTruckCapacity: (capacity) => {
+    if (get().dataSourceMode === 'SIMULATOR_BACKEND') {
+      void remoteSimulatorClient.sendCommand({ type: 'TRUCK_SET_CAPACITY', capacity });
+      return;
+    }
     set((s) => ({
       truck: {
         ...s.truck,
         loadCapacity: Math.max(1, Math.min(6, capacity)),
       },
-    })),
+    }));
+  },
 
-  setChargingThreshold: (thresholdPct) =>
+  setChargingThreshold: (thresholdPct) => {
+    if (get().dataSourceMode === 'SIMULATOR_BACKEND') {
+      void remoteSimulatorClient.sendCommand({ type: 'TRUCK_SET_CHARGING_THRESHOLD', thresholdPct });
+      return;
+    }
     set((s) => ({
       truck: {
         ...s.truck,
         chargingThresholdPct: Math.max(10, Math.min(60, thresholdPct)),
       },
-    })),
+    }));
+  },
 
-  setTruckBatteryLevel: (batteryPct) =>
+  setTruckBatteryLevel: (batteryPct) => {
+    if (get().dataSourceMode === 'SIMULATOR_BACKEND') {
+      void remoteSimulatorClient.sendCommand({ type: 'TRUCK_SET_BATTERY', batteryPct });
+      return;
+    }
     set((s) => {
       const clamped = Math.max(0, Math.min(100, batteryPct));
       return {
@@ -778,9 +937,14 @@ export const useFactoryStore = create<FactoryStoreState>((set, get) => ({
             clamped > 5 && s.truck.status === 'LOW_BATTERY_STOP' ? 'IDLE' : s.truck.status,
         },
       };
-    }),
+    });
+  },
 
-  dispatchTruckPreview: (target) =>
+  dispatchTruckPreview: (target) => {
+    if (get().dataSourceMode === 'SIMULATOR_BACKEND') {
+      void remoteSimulatorClient.sendCommand({ type: 'TRUCK_DISPATCH', target });
+      return;
+    }
     set((s) => {
       const dest = getTruckDestinationCoords(target);
       const result = calculateAStarPath(s.truck.position, dest, s.obstacles);
@@ -806,9 +970,14 @@ export const useFactoryStore = create<FactoryStoreState>((set, get) => ({
           status: target === 'LOADING_DOCK' ? 'RETURNING' : 'MOVING_TO_ZONE',
         },
       };
-    }),
+    });
+  },
 
-  manualLoadTruck: () =>
+  manualLoadTruck: () => {
+    if (get().dataSourceMode === 'SIMULATOR_BACKEND') {
+      void remoteSimulatorClient.sendCommand({ type: 'TRUCK_MANUAL_LOAD' });
+      return;
+    }
     set((s) => {
       const dockCoords = getTruckDestinationCoords('LOADING_DOCK');
       if (Math.hypot(s.truck.position.x - dockCoords.x, s.truck.position.z - dockCoords.z) > 2.0) {
@@ -845,9 +1014,14 @@ export const useFactoryStore = create<FactoryStoreState>((set, get) => ({
           stagingCount: nextBoxes.filter((b) => b.status === 'WAITING_FOR_TRUCK').length,
         },
       };
-    }),
+    });
+  },
 
-  manualUnloadTruck: () =>
+  manualUnloadTruck: () => {
+    if (get().dataSourceMode === 'SIMULATOR_BACKEND') {
+      void remoteSimulatorClient.sendCommand({ type: 'TRUCK_MANUAL_UNLOAD' });
+      return;
+    }
     set((s) => {
       const dest = s.truck.currentDestination;
       if (!dest || dest === 'LOADING_DOCK' || dest === 'CHARGING_STATION') {
@@ -900,9 +1074,14 @@ export const useFactoryStore = create<FactoryStoreState>((set, get) => ({
           totalDelivered: s.metrics.totalDelivered + newRecords.length,
         },
       };
-    }),
+    });
+  },
 
-  stopTruck: () =>
+  stopTruck: () => {
+    if (get().dataSourceMode === 'SIMULATOR_BACKEND') {
+      void remoteSimulatorClient.sendCommand({ type: 'TRUCK_STOP' });
+      return;
+    }
     set((s) => ({
       truck: {
         ...s.truck,
@@ -910,17 +1089,27 @@ export const useFactoryStore = create<FactoryStoreState>((set, get) => ({
         activeRoute: [],
         status: 'PAUSED',
       },
-    })),
+    }));
+  },
 
-  resumeTruck: () =>
+  resumeTruck: () => {
+    if (get().dataSourceMode === 'SIMULATOR_BACKEND') {
+      void remoteSimulatorClient.sendCommand({ type: 'TRUCK_RESUME' });
+      return;
+    }
     set((s) => ({
       truck: {
         ...s.truck,
         status: s.truck.batteryPct <= 5 ? 'LOW_BATTERY_STOP' : 'IDLE',
       },
-    })),
+    }));
+  },
 
-  toggleObstacle: (id) =>
+  toggleObstacle: (id) => {
+    if (get().dataSourceMode === 'SIMULATOR_BACKEND') {
+      void remoteSimulatorClient.sendCommand({ type: 'OBSTACLE_TOGGLE', id });
+      return;
+    }
     set((s) => {
       const nextObstacles = s.obstacles.map((obs) =>
         obs.id === id ? { ...obs, active: !obs.active } : obs
@@ -933,9 +1122,14 @@ export const useFactoryStore = create<FactoryStoreState>((set, get) => ({
         obstacles: nextObstacles,
         alerts: [nextAlert('AISLE_SENSOR', 'WARNING', alertMsg), ...s.alerts].slice(0, 50),
       };
-    }),
+    });
+  },
 
-  injectFault: (fault) =>
+  injectFault: (fault) => {
+    if (get().dataSourceMode === 'SIMULATOR_BACKEND') {
+      void remoteSimulatorClient.sendCommand({ type: 'FAULT_INJECT', fault });
+      return;
+    }
     set((s) => {
       switch (fault) {
         case 'CONVEYOR_JAM':
@@ -981,9 +1175,14 @@ export const useFactoryStore = create<FactoryStoreState>((set, get) => ({
           };
         }
       }
-    }),
+    });
+  },
 
-  clearAllFaults: () =>
+  clearAllFaults: () => {
+    if (get().dataSourceMode === 'SIMULATOR_BACKEND') {
+      void remoteSimulatorClient.sendCommand({ type: 'FAULT_CLEAR_ALL' });
+      return;
+    }
     set((s) => ({
       conveyor: {
         ...s.conveyor,
@@ -1007,9 +1206,14 @@ export const useFactoryStore = create<FactoryStoreState>((set, get) => ({
         nextAlert('MAINTENANCE', 'INFO', 'All simulated faults cleared and equipment restored.'),
         ...s.alerts.map((a) => (a.severity === 'CRITICAL' ? { ...a, resolved: true } : a)),
       ].slice(0, 50),
-    })),
+    }));
+  },
 
   setSeed: (seed) => {
+    if (get().dataSourceMode === 'SIMULATOR_BACKEND') {
+      void remoteSimulatorClient.sendCommand({ type: 'SIM_SET_SEED', seed });
+      return;
+    }
     const cleanSeed = Number.isFinite(seed) && seed > 0 ? Math.floor(seed) : DEFAULT_SEED;
     rng = new SeededRng(cleanSeed);
     set({ seed: cleanSeed });
@@ -1045,8 +1249,13 @@ export const useFactoryStore = create<FactoryStoreState>((set, get) => ({
       },
     }),
 
-  resolveAlert: (id) =>
+  resolveAlert: (id) => {
+    if (get().dataSourceMode === 'SIMULATOR_BACKEND') {
+      void remoteSimulatorClient.sendCommand({ type: 'ALERT_RESOLVE', id });
+      return;
+    }
     set((s) => ({
       alerts: s.alerts.map((a) => (a.id === id ? { ...a, resolved: true } : a)),
-    })),
+    }));
+  },
 }));

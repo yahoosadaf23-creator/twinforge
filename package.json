@@ -9,8 +9,9 @@
   ],
   "scripts": {
     "dev": "npm run dev --workspace=@twinforge/web",
-    "build": "npm run build --workspace=@twinforge/shared-types && npm run build --workspace=@twinforge/web",
-    "typecheck": "npm run typecheck --workspace=@twinforge/shared-types && npm run typecheck --workspace=@twinforge/web",
-    "test": "npm run test --workspace=@twinforge/web"
+    "dev:sim": "npm run dev --workspace=@twinforge/simulator",
+    "build": "npm run build --workspace=@twinforge/shared-types && npm run build --workspace=@twinforge/sim-engine && npm run build --workspace=@twinforge/simulator && npm run build --workspace=@twinforge/web",
+    "typecheck": "npm run typecheck --workspace=@twinforge/shared-types && npm run typecheck --workspace=@twinforge/sim-engine && npm run typecheck --workspace=@twinforge/simulator && npm run typecheck --workspace=@twinforge/web",
+    "test": "npm run test --workspace=@twinforge/simulator && npm run test --workspace=@twinforge/web"
   }
 }

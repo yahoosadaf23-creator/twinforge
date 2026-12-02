@@ -186,6 +186,24 @@ export interface DeliveryRecord {
   weightKg: number;
 }
 
+export interface TelemetrySample {
+  simTimeSec: number;
+  generated: number;
+  sorted: number;
+  delivered: number;
+  rejected: number;
+  batteryPct: number;
+  conveyorTempC: number;
+  accuracyPct: number;
+}
+
+export type FaultType =
+  | 'CONVEYOR_JAM'
+  | 'SCANNER_FAILURE'
+  | 'TRUCK_FAILURE'
+  | 'LOW_BATTERY'
+  | 'BLOCKED_PATH';
+
 export interface FactoryMetrics {
   totalGenerated: number;
   totalSorted: number;
@@ -195,6 +213,7 @@ export interface FactoryMetrics {
   sortingAccuracyPct: number;
   averageDeliveryTimeSec: number;
   energyConsumedKwh: number;
+  truckUtilizationPct: number;
 }
 
 export interface UserSession {

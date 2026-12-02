@@ -41,7 +41,7 @@ export const TopNavBar: React.FC = () => {
             <div className="flex items-center gap-2">
               <span className="text-sm font-bold tracking-wider text-white">TWINFORGE</span>
               <span className="rounded bg-aws-orange/15 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-aws-orange">
-                PHASE 2
+                PHASE 3
               </span>
             </div>
             <p className="text-[11px] text-slate-400">3D Smart Factory & Digital Twin</p>

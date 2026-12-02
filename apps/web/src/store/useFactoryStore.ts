@@ -11,12 +11,14 @@ import type {
   DeliveryRecord,
   FactoryAlert,
   FactoryMetrics,
+  FaultType,
   LoaderState,
   ObstacleEntity,
   ScannerState,
   SelectableEntity,
   SimulationRunState,
   StorageZoneState,
+  TelemetrySample,
   TruckOperatingMode,
   TruckState,
   UserSession,
@@ -139,6 +141,7 @@ function createInitialMetrics(): FactoryMetrics {
     sortingAccuracyPct: 100,
     averageDeliveryTimeSec: 0,
     energyConsumedKwh: 0,
+    truckUtilizationPct: 0,
   };
 }
 
@@ -165,6 +168,9 @@ export interface FactoryStoreState {
   boxes: BoxEntity[];
   obstacles: ObstacleEntity[];
   deliveryHistory: DeliveryRecord[];
+  telemetryHistory: TelemetrySample[];
+  lastSampleSimSec: number;
+  truckActiveTimeSec: number;
   alerts: FactoryAlert[];
   metrics: FactoryMetrics;
 
@@ -199,11 +205,17 @@ export interface FactoryStoreState {
   manualLoadTruck: () => void;
   manualUnloadTruck: () => void;
   stopTruck: () => void;
+  resumeTruck: () => void;
 
   toggleObstacle: (id: string) => void;
+  injectFault: (fault: FaultType) => void;
+  clearAllFaults: () => void;
+  setSeed: (seed: number) => void;
   setCameraPreset: (preset: CameraPreset) => void;
   selectEntity: (entity: SelectableEntity | null) => void;
   setUserRole: (role: UserSession['role']) => void;
+  loginUser: (username: string, role: UserSession['role']) => void;
+  logoutUser: () => void;
   resolveAlert: (id: string) => void;
 }
 
@@ -261,6 +273,9 @@ export const useFactoryStore = create<FactoryStoreState>((set, get) => ({
   boxes: [],
   obstacles: INITIAL_OBSTACLES.map((o) => ({ ...o, position: { ...o.position } })),
   deliveryHistory: [],
+  telemetryHistory: [],
+  lastSampleSimSec: -1,
+  truckActiveTimeSec: 0,
   alerts: [
     {
       id: 'alert-boot-01',
@@ -334,6 +349,9 @@ export const useFactoryStore = create<FactoryStoreState>((set, get) => ({
       boxes: [],
       obstacles: INITIAL_OBSTACLES.map((o) => ({ ...o, position: { ...o.position } })),
       deliveryHistory: [],
+      telemetryHistory: [],
+      lastSampleSimSec: -1,
+      truckActiveTimeSec: 0,
       metrics: createInitialMetrics(),
       selectedEntity: null,
       alerts: [
@@ -614,6 +632,34 @@ export const useFactoryStore = create<FactoryStoreState>((set, get) => ({
           )
         : state.metrics.averageDeliveryTimeSec;
 
+    const isTruckBusy =
+      truckResult.truck.status === 'MOVING_TO_ZONE' ||
+      truckResult.truck.status === 'LOADING' ||
+      truckResult.truck.status === 'UNLOADING' ||
+      truckResult.truck.status === 'RETURNING';
+    const nextTruckActiveTime = state.truckActiveTimeSec + (isTruckBusy ? dt : 0);
+    const truckUtilizationPct =
+      nextSimTime > 0
+        ? Math.min(100, Math.round((nextTruckActiveTime / nextSimTime) * 1000) / 10)
+        : 0;
+
+    let nextTelemetryHistory = state.telemetryHistory;
+    let nextLastSampleSimSec = state.lastSampleSimSec;
+    if (nextSimTime - state.lastSampleSimSec >= 1.0) {
+      nextLastSampleSimSec = nextSimTime;
+      const sample: TelemetrySample = {
+        simTimeSec: Number(nextSimTime.toFixed(1)),
+        generated: state.metrics.totalGenerated,
+        sorted: totalSorted,
+        delivered: totalDelivered,
+        rejected: totalRejected,
+        batteryPct: Number(truckResult.truck.batteryPct.toFixed(1)),
+        conveyorTempC: conv.motorTempC,
+        accuracyPct: sortingAccuracyPct,
+      };
+      nextTelemetryHistory = [...state.telemetryHistory, sample].slice(-90);
+    }
+
     set({
       simTimeSec: nextSimTime,
       spawnAccumulatorSec: spawnAcc,
@@ -625,6 +671,9 @@ export const useFactoryStore = create<FactoryStoreState>((set, get) => ({
       chargingStation: truckResult.chargingStation,
       boxes: truckResult.boxes,
       deliveryHistory: updatedDeliveryHistory,
+      telemetryHistory: nextTelemetryHistory,
+      lastSampleSimSec: nextLastSampleSimSec,
+      truckActiveTimeSec: nextTruckActiveTime,
       alerts: updatedAlerts,
       metrics: {
         ...state.metrics,
@@ -643,6 +692,7 @@ export const useFactoryStore = create<FactoryStoreState>((set, get) => ({
         energyConsumedKwh: Number(
           (state.metrics.energyConsumedKwh + truckResult.energyDeltaKwh).toFixed(3)
         ),
+        truckUtilizationPct,
       },
     });
 
@@ -862,6 +912,14 @@ export const useFactoryStore = create<FactoryStoreState>((set, get) => ({
       },
     })),
 
+  resumeTruck: () =>
+    set((s) => ({
+      truck: {
+        ...s.truck,
+        status: s.truck.batteryPct <= 5 ? 'LOW_BATTERY_STOP' : 'IDLE',
+      },
+    })),
+
   toggleObstacle: (id) =>
     set((s) => {
       const nextObstacles = s.obstacles.map((obs) =>
@@ -877,6 +935,86 @@ export const useFactoryStore = create<FactoryStoreState>((set, get) => ({
       };
     }),
 
+  injectFault: (fault) =>
+    set((s) => {
+      switch (fault) {
+        case 'CONVEYOR_JAM':
+          return {
+            conveyor: { ...s.conveyor, status: 'FAULT', motorTempC: 78.4 },
+            alerts: [
+              nextAlert('conveyor-main', 'CRITICAL', 'FAULT: Conveyor belt mechanical jam detected.'),
+              ...s.alerts,
+            ].slice(0, 50),
+          };
+        case 'SCANNER_FAILURE':
+          return {
+            scanner: { ...s.scanner, status: 'FAULT' },
+            alerts: [
+              nextAlert('scanner-rgb-01', 'CRITICAL', 'FAULT: Optical RGB scanner offline / calibration loss.'),
+              ...s.alerts,
+            ].slice(0, 50),
+          };
+        case 'TRUCK_FAILURE':
+          return {
+            truck: { ...s.truck, status: 'FAULT', speed: 0, activeRoute: [] },
+            alerts: [
+              nextAlert('agv-truck-01', 'CRITICAL', 'FAULT: AGV traction drive error — truck halted.'),
+              ...s.alerts,
+            ].slice(0, 50),
+          };
+        case 'LOW_BATTERY':
+          return {
+            truck: { ...s.truck, batteryPct: 16 },
+            alerts: [
+              nextAlert('agv-truck-01', 'WARNING', 'Low battery simulated (16%). Auto-charging triggered.'),
+              ...s.alerts,
+            ].slice(0, 50),
+          };
+        case 'BLOCKED_PATH': {
+          const nextObstacles = s.obstacles.map((o) => ({ ...o, active: true }));
+          return {
+            obstacles: nextObstacles,
+            alerts: [
+              nextAlert('AISLE_SENSOR', 'WARNING', 'Simulated aisle obstructions activated on main corridors.'),
+              ...s.alerts,
+            ].slice(0, 50),
+          };
+        }
+      }
+    }),
+
+  clearAllFaults: () =>
+    set((s) => ({
+      conveyor: {
+        ...s.conveyor,
+        status: s.conveyor.status === 'FAULT' ? 'RUNNING' : s.conveyor.status,
+      },
+      scanner: {
+        ...s.scanner,
+        status: s.scanner.status === 'FAULT' ? 'RUNNING' : s.scanner.status,
+      },
+      loader: {
+        ...s.loader,
+        status: s.loader.status === 'FAULT' ? 'RUNNING' : s.loader.status,
+      },
+      truck: {
+        ...s.truck,
+        status: s.truck.status === 'FAULT' || s.truck.status === 'LOW_BATTERY_STOP' ? 'IDLE' : s.truck.status,
+        batteryPct: s.truck.batteryPct <= 5 ? 40 : s.truck.batteryPct,
+      },
+      obstacles: s.obstacles.map((o) => ({ ...o, active: false })),
+      alerts: [
+        nextAlert('MAINTENANCE', 'INFO', 'All simulated faults cleared and equipment restored.'),
+        ...s.alerts.map((a) => (a.severity === 'CRITICAL' ? { ...a, resolved: true } : a)),
+      ].slice(0, 50),
+    })),
+
+  setSeed: (seed) => {
+    const cleanSeed = Number.isFinite(seed) && seed > 0 ? Math.floor(seed) : DEFAULT_SEED;
+    rng = new SeededRng(cleanSeed);
+    set({ seed: cleanSeed });
+  },
+
   setCameraPreset: (preset) => set({ cameraPreset: preset }),
 
   selectEntity: (entity) => set({ selectedEntity: entity }),
@@ -888,6 +1026,24 @@ export const useFactoryStore = create<FactoryStoreState>((set, get) => ({
         role,
       },
     })),
+
+  loginUser: (username, role) =>
+    set({
+      userSession: {
+        username,
+        role,
+        authProvider: 'LOCAL_MOCK',
+      },
+    }),
+
+  logoutUser: () =>
+    set({
+      userSession: {
+        username: 'guest.viewer',
+        role: 'VIEWER',
+        authProvider: 'LOCAL_MOCK',
+      },
+    }),
 
   resolveAlert: (id) =>
     set((s) => ({

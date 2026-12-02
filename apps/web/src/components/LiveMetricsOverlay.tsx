@@ -1,5 +1,5 @@
 import React from 'react';
-import { Battery, Box, CheckCircle2, Clock, PackageCheck, XCircle } from 'lucide-react';
+import { Battery, Box, CheckCircle2, Clock, PackageCheck, Truck, XCircle } from 'lucide-react';
 import { useFactoryStore } from '../store/useFactoryStore';
 
 export const LiveMetricsOverlay: React.FC = () => {
@@ -7,52 +7,84 @@ export const LiveMetricsOverlay: React.FC = () => {
   const loader = useFactoryStore((s) => s.loader);
   const truck = useFactoryStore((s) => s.truck);
 
+  const cards = [
+    {
+      label: 'Boxes Generated',
+      value: metrics.totalGenerated,
+      icon: Box,
+      iconColor: 'text-[#F59E0B]',
+      badgeBg: 'bg-amber-50',
+      valueColor: 'text-[#172B4D]',
+    },
+    {
+      label: 'Boxes Sorted',
+      value: metrics.totalSorted,
+      icon: CheckCircle2,
+      iconColor: 'text-[#2563EB]',
+      badgeBg: 'bg-blue-50',
+      valueColor: 'text-[#172B4D]',
+    },
+    {
+      label: 'Delivered',
+      value: metrics.totalDelivered,
+      icon: PackageCheck,
+      iconColor: 'text-[#16A34A]',
+      badgeBg: 'bg-emerald-50',
+      valueColor: 'text-[#16A34A]',
+    },
+    {
+      label: 'Dock Queue',
+      value: loader.stagingCount,
+      icon: Truck,
+      iconColor: 'text-[#F59E0B]',
+      badgeBg: 'bg-amber-50',
+      valueColor: 'text-[#172B4D]',
+    },
+    {
+      label: 'Rejected',
+      value: metrics.totalRejected,
+      icon: XCircle,
+      iconColor: 'text-[#DC2626]',
+      badgeBg: 'bg-red-50',
+      valueColor: 'text-[#DC2626]',
+    },
+    {
+      label: 'Avg Delivery',
+      value: metrics.averageDeliveryTimeSec > 0 ? `${metrics.averageDeliveryTimeSec.toFixed(1)}s` : '—',
+      icon: Clock,
+      iconColor: 'text-[#2563EB]',
+      badgeBg: 'bg-blue-50',
+      valueColor: 'text-[#172B4D]',
+    },
+    {
+      label: `AGV (${truck.status})`,
+      value: `${Math.round(truck.batteryPct)}%`,
+      icon: Battery,
+      iconColor: truck.batteryPct > 25 ? 'text-[#16A34A]' : 'text-[#DC2626]',
+      badgeBg: truck.batteryPct > 25 ? 'bg-emerald-50' : 'bg-red-50',
+      valueColor: 'text-[#172B4D]',
+    },
+  ];
+
   return (
-    <div className="pointer-events-none flex flex-wrap gap-2">
-      <div className="flex items-center gap-2 rounded-lg border border-navy-700/90 bg-navy-900/90 px-3 py-1.5 backdrop-blur">
-        <Box className="h-3.5 w-3.5 text-aws-orange" />
-        <span className="text-[11px] text-slate-400">Generated</span>
-        <span className="font-mono text-xs font-bold text-white">{metrics.totalGenerated}</span>
-      </div>
-
-      <div className="flex items-center gap-2 rounded-lg border border-navy-700/90 bg-navy-900/90 px-3 py-1.5 backdrop-blur">
-        <CheckCircle2 className="h-3.5 w-3.5 text-telemetry-cyan" />
-        <span className="text-[11px] text-slate-400">Sorted</span>
-        <span className="font-mono text-xs font-bold text-white">{metrics.totalSorted}</span>
-      </div>
-
-      <div className="flex items-center gap-2 rounded-lg border border-navy-700/90 bg-navy-900/90 px-3 py-1.5 backdrop-blur">
-        <PackageCheck className="h-3.5 w-3.5 text-telemetry-green" />
-        <span className="text-[11px] text-slate-400">Delivered</span>
-        <span className="font-mono text-xs font-bold text-telemetry-green">{metrics.totalDelivered}</span>
-      </div>
-
-      <div className="flex items-center gap-2 rounded-lg border border-navy-700/90 bg-navy-900/90 px-3 py-1.5 backdrop-blur">
-        <span className="text-[11px] text-slate-400">Dock Queue</span>
-        <span className="font-mono text-xs font-bold text-telemetry-yellow">{loader.stagingCount}</span>
-      </div>
-
-      <div className="flex items-center gap-2 rounded-lg border border-navy-700/90 bg-navy-900/90 px-3 py-1.5 backdrop-blur">
-        <XCircle className="h-3.5 w-3.5 text-telemetry-red" />
-        <span className="text-[11px] text-slate-400">Rejected</span>
-        <span className="font-mono text-xs font-bold text-white">{metrics.totalRejected}</span>
-      </div>
-
-      <div className="flex items-center gap-2 rounded-lg border border-navy-700/90 bg-navy-900/90 px-3 py-1.5 backdrop-blur">
-        <Clock className="h-3.5 w-3.5 text-slate-400" />
-        <span className="text-[11px] text-slate-400">Avg Delivery</span>
-        <span className="font-mono text-xs font-bold text-white">
-          {metrics.averageDeliveryTimeSec > 0 ? `${metrics.averageDeliveryTimeSec.toFixed(1)}s` : '—'}
-        </span>
-      </div>
-
-      <div className="flex items-center gap-2 rounded-lg border border-navy-700/90 bg-navy-900/90 px-3 py-1.5 backdrop-blur">
-        <Battery className="h-3.5 w-3.5 text-telemetry-green" />
-        <span className="text-[11px] text-slate-400">AGV</span>
-        <span className="font-mono text-xs font-bold text-white">
-          {Math.round(truck.batteryPct)}% ({truck.status})
-        </span>
-      </div>
+    <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 lg:grid-cols-7">
+      {cards.map((card) => {
+        const Icon = card.icon;
+        return (
+          <div
+            key={card.label}
+            className="flex items-center justify-between rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] px-3.5 py-2.5 shadow-sm"
+          >
+            <div className="min-w-0">
+              <p className="truncate text-[11px] font-medium text-[#64748B]">{card.label}</p>
+              <p className={`mt-0.5 font-mono text-base font-bold ${card.valueColor}`}>{card.value}</p>
+            </div>
+            <div className={`ml-2 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${card.badgeBg}`}>
+              <Icon className={`h-4 w-4 ${card.iconColor}`} />
+            </div>
+          </div>
+        );
+      })}
     </div>
   );
 };

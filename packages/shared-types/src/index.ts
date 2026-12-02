@@ -220,6 +220,7 @@ export interface UserSession {
   username: string;
   role: 'ADMIN' | 'OPERATOR' | 'VIEWER';
   authProvider: 'LOCAL_MOCK' | 'COGNITO';
+  authenticated?: boolean;
 }
 
 export interface DeviceShadowDocument {

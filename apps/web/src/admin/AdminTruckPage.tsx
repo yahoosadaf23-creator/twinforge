@@ -31,7 +31,6 @@ export const AdminTruckPage: React.FC = () => {
 
   const canControl = getRolePermissions(userSession.role).canControlTruck;
 
-  // Map world coordinates [-22..22, -16..16] into SVG [0..440, 0..320]
   const toSvg = (x: number, z: number) => ({
     sx: (x + 22) * 10,
     sy: (z + 16) * 10,
@@ -48,63 +47,62 @@ export const AdminTruckPage: React.FC = () => {
 
   return (
     <div className="mx-auto max-w-6xl space-y-6">
-      <div className="border-b border-navy-800 pb-4">
-        <h1 className="text-xl font-bold text-white">Autonomous Truck Management</h1>
-        <p className="mt-1 text-xs text-slate-400">
+      <div className="border-b border-[#E2E8F0] pb-4">
+        <h1 className="text-xl font-bold text-[#172B4D]">Autonomous Truck Management</h1>
+        <p className="mt-1 text-xs text-[#64748B]">
           Configure operating mode, load capacity, charging threshold, and inspect live A* navigation.
         </p>
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2">
         {/* Controls & Telemetry */}
-        <div className="space-y-4 rounded-xl border border-navy-800 bg-navy-900 p-5">
+        <div className="space-y-4 rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-5 shadow-sm">
           <div className="flex items-center justify-between">
-            <h2 className="flex items-center gap-2 text-sm font-semibold text-white">
-              <Truck className="h-4 w-4 text-aws-orange" />
+            <h2 className="flex items-center gap-2 text-sm font-bold text-[#172B4D]">
+              <Truck className="h-4 w-4 text-[#2563EB]" />
               {truck.name}
             </h2>
-            <span className="rounded-full bg-navy-800 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-telemetry-cyan">
+            <span className="rounded-full border border-blue-200 bg-blue-50 px-2.5 py-0.5 font-mono text-[11px] font-bold text-[#2563EB]">
               {truck.status}
             </span>
           </div>
 
-          <div className="grid grid-cols-3 gap-2 rounded-lg bg-navy-950/70 p-3 text-center">
+          <div className="grid grid-cols-3 gap-2 rounded-xl border border-[#E2E8F0] bg-[#F4F7FB] p-3 text-center">
             <div>
-              <p className="text-[11px] text-slate-400">Battery</p>
-              <p className="flex items-center justify-center gap-1 font-mono text-sm font-bold text-telemetry-green">
+              <p className="text-[11px] text-[#64748B]">Battery</p>
+              <p className="flex items-center justify-center gap-1 font-mono text-sm font-bold text-[#16A34A]">
                 <Battery className="h-3.5 w-3.5" />
                 {truck.batteryPct.toFixed(1)}%
               </p>
             </div>
             <div>
-              <p className="text-[11px] text-slate-400">Payload</p>
-              <p className="font-mono text-sm font-bold text-white">
+              <p className="text-[11px] text-[#64748B]">Payload</p>
+              <p className="font-mono text-sm font-bold text-[#172B4D]">
                 {truck.carriedBoxIds.length} / {truck.loadCapacity}
               </p>
             </div>
             <div>
-              <p className="text-[11px] text-slate-400">Distance</p>
-              <p className="font-mono text-sm font-bold text-telemetry-cyan">
+              <p className="text-[11px] text-[#64748B]">Distance</p>
+              <p className="font-mono text-sm font-bold text-[#2563EB]">
                 {truck.totalDistanceMeters.toFixed(1)} m
               </p>
             </div>
           </div>
 
-          {/* Start/Stop & Mode */}
           <div className="grid grid-cols-2 gap-2">
             <button
               type="button"
               disabled={!canControl}
               onClick={truck.status === 'PAUSED' || truck.status === 'FAULT' ? resumeTruck : stopTruck}
-              className="flex items-center justify-center gap-1.5 rounded-lg bg-navy-800 py-2 text-xs font-semibold text-white ring-1 ring-navy-700 hover:bg-navy-700 disabled:opacity-50"
+              className="flex items-center justify-center gap-1.5 rounded-xl border border-[#E2E8F0] bg-[#F4F7FB] py-2 text-xs font-semibold text-[#172B4D] hover:bg-slate-200/70 disabled:opacity-50"
             >
               {truck.status === 'PAUSED' || truck.status === 'FAULT' ? (
                 <>
-                  <Play className="h-3.5 w-3.5 text-telemetry-green" /> Resume Truck
+                  <Play className="h-3.5 w-3.5 text-[#16A34A]" /> Resume Truck
                 </>
               ) : (
                 <>
-                  <Square className="h-3.5 w-3.5 text-telemetry-red" /> Stop Truck
+                  <Square className="h-3.5 w-3.5 text-[#DC2626]" /> Stop Truck
                 </>
               )}
             </button>
@@ -112,18 +110,17 @@ export const AdminTruckPage: React.FC = () => {
               type="button"
               disabled={!canControl}
               onClick={() => setTruckMode(truck.mode === 'AUTO' ? 'MANUAL' : 'AUTO')}
-              className="rounded-lg bg-aws-orange/15 py-2 text-xs font-semibold text-aws-orange ring-1 ring-aws-orange/40 hover:bg-aws-orange/25 disabled:opacity-50"
+              className="rounded-xl border border-amber-200 bg-amber-50 py-2 text-xs font-semibold text-amber-800 hover:bg-amber-100 disabled:opacity-50"
             >
               Mode: {truck.mode} (Switch)
             </button>
           </div>
 
-          {/* Capacity & Charging Threshold */}
-          <div className="space-y-3 border-t border-navy-800 pt-3">
+          <div className="space-y-3 border-t border-[#E2E8F0] pt-3">
             <div>
-              <label className="mb-1 flex justify-between text-xs text-slate-400">
+              <label className="mb-1 flex justify-between text-xs text-[#64748B]">
                 <span>Max Load Capacity</span>
-                <span className="font-mono text-white">{truck.loadCapacity} boxes</span>
+                <span className="font-mono font-semibold text-[#172B4D]">{truck.loadCapacity} boxes</span>
               </label>
               <input
                 type="range"
@@ -133,14 +130,14 @@ export const AdminTruckPage: React.FC = () => {
                 disabled={!canControl}
                 value={truck.loadCapacity}
                 onChange={(e) => setTruckCapacity(Number(e.target.value))}
-                className="w-full accent-aws-orange disabled:opacity-50"
+                className="w-full accent-[#2563EB] disabled:opacity-50"
               />
             </div>
 
             <div>
-              <label className="mb-1 flex justify-between text-xs text-slate-400">
+              <label className="mb-1 flex justify-between text-xs text-[#64748B]">
                 <span>Auto-Charging Threshold</span>
-                <span className="font-mono text-white">{truck.chargingThresholdPct}%</span>
+                <span className="font-mono font-semibold text-[#172B4D]">{truck.chargingThresholdPct}%</span>
               </label>
               <input
                 type="range"
@@ -150,15 +147,14 @@ export const AdminTruckPage: React.FC = () => {
                 disabled={!canControl}
                 value={truck.chargingThresholdPct}
                 onChange={(e) => setChargingThreshold(Number(e.target.value))}
-                className="w-full accent-telemetry-cyan disabled:opacity-50"
+                className="w-full accent-[#2563EB] disabled:opacity-50"
               />
             </div>
           </div>
 
-          {/* Manual Destination Dispatch */}
-          <div className="border-t border-navy-800 pt-3">
-            <p className="mb-2 flex items-center gap-1.5 text-xs font-medium text-slate-300">
-              <Navigation className="h-3.5 w-3.5 text-telemetry-cyan" />
+          <div className="border-t border-[#E2E8F0] pt-3">
+            <p className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-[#172B4D]">
+              <Navigation className="h-3.5 w-3.5 text-[#2563EB]" />
               Dispatch Destination (A* Route)
             </p>
             <div className="grid grid-cols-3 gap-1.5">
@@ -168,7 +164,7 @@ export const AdminTruckPage: React.FC = () => {
                   type="button"
                   disabled={!canControl}
                   onClick={() => dispatchTruckPreview(dest.id)}
-                  className="rounded-lg border border-navy-700 bg-navy-800 px-2 py-1.5 text-[11px] font-medium text-slate-200 hover:border-telemetry-cyan disabled:opacity-50"
+                  className="rounded-lg border border-[#E2E8F0] bg-[#F4F7FB] px-2 py-1.5 text-[11px] font-semibold text-[#172B4D] hover:border-[#2563EB] hover:bg-blue-50 disabled:opacity-50"
                 >
                   {dest.label}
                 </button>
@@ -179,7 +175,7 @@ export const AdminTruckPage: React.FC = () => {
                 type="button"
                 disabled={!canControl}
                 onClick={manualLoadTruck}
-                className="rounded-lg bg-navy-800 py-1.5 text-xs font-medium text-slate-200 ring-1 ring-navy-700 hover:bg-navy-700 disabled:opacity-50"
+                className="rounded-xl border border-[#E2E8F0] bg-[#F4F7FB] py-1.5 text-xs font-semibold text-[#172B4D] hover:bg-slate-200/70 disabled:opacity-50"
               >
                 Load Waiting Boxes
               </button>
@@ -187,7 +183,7 @@ export const AdminTruckPage: React.FC = () => {
                 type="button"
                 disabled={!canControl}
                 onClick={manualUnloadTruck}
-                className="rounded-lg bg-navy-800 py-1.5 text-xs font-medium text-slate-200 ring-1 ring-navy-700 hover:bg-navy-700 disabled:opacity-50"
+                className="rounded-xl border border-[#E2E8F0] bg-[#F4F7FB] py-1.5 text-xs font-semibold text-[#172B4D] hover:bg-slate-200/70 disabled:opacity-50"
               >
                 Unload at Zone
               </button>
@@ -195,43 +191,38 @@ export const AdminTruckPage: React.FC = () => {
           </div>
         </div>
 
-        {/* 2D Live A* Route Map */}
-        <div className="rounded-xl border border-navy-800 bg-navy-900 p-5">
+        {/* Light Blueprint 2D Live A* Route Map */}
+        <div className="rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-5 shadow-sm">
           <div className="mb-3 flex items-center justify-between">
-            <h2 className="text-sm font-semibold text-white">Live A* Warehouse Route Map</h2>
-            <span className="font-mono text-[11px] text-slate-400">
+            <h2 className="text-sm font-bold text-[#172B4D]">Live A* Warehouse Route Map</h2>
+            <span className="font-mono text-[11px] text-[#64748B]">
               Dest: {truck.currentDestination ?? 'NONE'}
             </span>
           </div>
 
-          <svg viewBox="0 0 440 320" className="w-full rounded-lg border border-navy-800 bg-[#070f1e]">
-            {/* Conveyor footprint */}
-            <rect x="85" y="58" width="195" height="24" rx="3" fill="#1e293b" stroke="#475569" />
-            <text x="182" y="74" textAnchor="middle" fill="#94a3b8" fontSize="9">
+          <svg viewBox="0 0 440 320" className="w-full rounded-xl border border-[#E2E8F0] bg-[#F8FAFC]">
+            <rect x="85" y="58" width="195" height="24" rx="4" fill="#E2E8F0" stroke="#94A3B8" />
+            <text x="182" y="74" textAnchor="middle" fill="#172B4D" fontSize="9" fontWeight="600">
               CONVEYOR LINE
             </text>
 
-            {/* Dock */}
             <circle
               cx={toSvg(TRUCK_DOCK_POS.x, TRUCK_DOCK_POS.z).sx}
               cy={toSvg(TRUCK_DOCK_POS.x, TRUCK_DOCK_POS.z).sy}
               r="7"
-              fill="#eab308"
+              fill="#F59E0B"
             />
 
-            {/* Charger */}
             <rect
               x={toSvg(CHARGING_STATION_POS.x, CHARGING_STATION_POS.z).sx - 10}
               y={toSvg(CHARGING_STATION_POS.x, CHARGING_STATION_POS.z).sy - 10}
               width="20"
               height="20"
               rx="4"
-              fill="#06b6d4"
-              opacity="0.4"
-              stroke="#06b6d4"
+              fill="#DBEAFE"
+              stroke="#2563EB"
             />
 
-            {/* Storage Zones */}
             {STORAGE_ZONE_CONFIG.map((z) => {
               const p = toSvg(z.position.x, z.position.z);
               return (
@@ -241,19 +232,19 @@ export const AdminTruckPage: React.FC = () => {
                     y={p.sy - 18}
                     width="36"
                     height="36"
-                    rx="4"
+                    rx="5"
                     fill={BOX_COLOR_HEX[z.color]}
-                    opacity="0.22"
+                    opacity="0.2"
                     stroke={BOX_COLOR_HEX[z.color]}
+                    strokeWidth="1.5"
                   />
-                  <text x={p.sx} y={p.sy + 3} textAnchor="middle" fill="#f8fafc" fontSize="8">
+                  <text x={p.sx} y={p.sy + 3} textAnchor="middle" fill="#172B4D" fontSize="8" fontWeight="700">
                     {z.color}
                   </text>
                 </g>
               );
             })}
 
-            {/* Active Obstacles */}
             {obstacles
               .filter((o) => o.active)
               .map((o) => {
@@ -265,29 +256,28 @@ export const AdminTruckPage: React.FC = () => {
                     y={p.sy - 8}
                     width="16"
                     height="16"
-                    fill="#ef4444"
-                    stroke="#fde047"
+                    fill="#F59E0B"
+                    stroke="#DC2626"
+                    strokeWidth="1.5"
                   />
                 );
               })}
 
-            {/* Active A* Route */}
             {truck.activeRoute.length > 0 && (
               <polyline
                 points={routeSvgPoints}
                 fill="none"
-                stroke="#ff9900"
-                strokeWidth="2.5"
+                stroke="#F59E0B"
+                strokeWidth="3"
                 strokeDasharray="5,4"
               />
             )}
 
-            {/* Truck Marker */}
-            <circle cx={truckSvg.sx} cy={truckSvg.sy} r="8" fill="#ff9900" stroke="#ffffff" strokeWidth="2" />
+            <circle cx={truckSvg.sx} cy={truckSvg.sy} r="8" fill="#2563EB" stroke="#FFFFFF" strokeWidth="2" />
           </svg>
 
-          <div className="mt-3 text-xs text-slate-400">
-            <span className="font-semibold text-slate-200">Active Waypoints:</span>{' '}
+          <div className="mt-3 text-xs text-[#64748B]">
+            <span className="font-semibold text-[#172B4D]">Active Waypoints:</span>{' '}
             {truck.activeRoute.length === 0
               ? 'Idle / Stationary'
               : truck.activeRoute

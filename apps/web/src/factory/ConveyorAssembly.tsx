@@ -29,20 +29,18 @@ export const ConveyorAssembly: React.FC = () => {
     scanner.lastDetectedColor && scanner.lastDetectedColor !== 'UNKNOWN'
       ? BOX_COLOR_HEX[scanner.lastDetectedColor]
       : scanner.lastDetectedColor === 'UNKNOWN'
-      ? '#ef4444'
-      : '#06b6d4';
+      ? '#DC2626'
+      : '#2563EB';
 
   const statusColor = (status: string) =>
-    status === 'RUNNING' ? '#22c55e' : status === 'FAULT' ? '#ef4444' : '#eab308';
+    status === 'RUNNING' ? '#16A34A' : status === 'FAULT' ? '#DC2626' : '#F59E0B';
 
-  // 14 animated belt slats moving smoothly with conveyor.beltOffset
   const slatCount = 14;
   const slats = Array.from({ length: slatCount }, (_, i) => {
     const raw = (i + conveyor.beltOffset) / slatCount;
     return CONVEYOR_GEOMETRY.startX + raw * CONVEYOR_GEOMETRY.length;
   });
 
-  // Support leg X positions
   const legs = [-11.5, -7.5, -3.5, 0.5];
 
   return (
@@ -51,17 +49,17 @@ export const ConveyorAssembly: React.FC = () => {
       <group position={[BOX_GENERATOR_POS.x, 0, BOX_GENERATOR_POS.z]}>
         <mesh position={[0, 1.35, 0]} castShadow receiveShadow>
           <boxGeometry args={[2.1, 2.7, 2.2]} />
-          <meshStandardMaterial color="#1e293b" metalness={0.6} roughness={0.4} />
+          <meshStandardMaterial color="#E2E8F0" metalness={0.45} roughness={0.35} />
         </mesh>
         {/* Top Hopper */}
         <mesh position={[0, 3.0, 0]} castShadow>
           <cylinderGeometry args={[0.9, 1.2, 0.8, 4]} />
-          <meshStandardMaterial color="#334155" metalness={0.7} roughness={0.35} />
+          <meshStandardMaterial color="#94A3B8" metalness={0.7} roughness={0.3} />
         </mesh>
         {/* Dispenser Output Chute */}
-        <mesh position={[1.15, 1.45, 0]}>
+        <mesh position={[1.15, 1.45, 0]} castShadow>
           <boxGeometry args={[0.5, 0.9, 1.25]} />
-          <meshStandardMaterial color="#0f172a" metalness={0.8} roughness={0.3} />
+          <meshStandardMaterial color="#475569" metalness={0.75} roughness={0.3} />
         </mesh>
         {/* Status Beacon */}
         <mesh position={[0, 3.55, 0]}>
@@ -69,13 +67,13 @@ export const ConveyorAssembly: React.FC = () => {
           <meshStandardMaterial
             color={statusColor(conveyor.status)}
             emissive={statusColor(conveyor.status)}
-            emissiveIntensity={1.6}
+            emissiveIntensity={1.4}
           />
         </mesh>
         <Text
           position={[0, 2.35, 1.15]}
           fontSize={0.28}
-          color="#f8fafc"
+          color="#172B4D"
           anchorX="center"
           anchorY="middle"
         >
@@ -83,14 +81,14 @@ export const ConveyorAssembly: React.FC = () => {
         </Text>
       </group>
 
-      {/* 2. Moving Conveyor Belt (Clickable) */}
+      {/* 2. Moving Conveyor Belt (Metallic Frame + Dark Belt + Slats) */}
       <group
         onClick={(e) => {
           e.stopPropagation();
           selectEntity({ kind: 'CONVEYOR', id: conveyor.id });
         }}
       >
-        {/* Side Rails */}
+        {/* Brushed Steel Side Rails */}
         {[-0.82, 0.82].map((zOffset, idx) => (
           <mesh
             key={`rail-${idx}`}
@@ -100,9 +98,9 @@ export const ConveyorAssembly: React.FC = () => {
           >
             <boxGeometry args={[CONVEYOR_GEOMETRY.length, 0.28, 0.12]} />
             <meshStandardMaterial
-              color={isConveyorSelected ? '#06b6d4' : '#475569'}
-              metalness={0.75}
-              roughness={0.3}
+              color={isConveyorSelected ? '#2563EB' : '#94A3B8'}
+              metalness={0.82}
+              roughness={0.25}
             />
           </mesh>
         ))}
@@ -114,10 +112,10 @@ export const ConveyorAssembly: React.FC = () => {
           castShadow
         >
           <boxGeometry args={[CONVEYOR_GEOMETRY.length, 0.14, CONVEYOR_GEOMETRY.width]} />
-          <meshStandardMaterial color="#111827" roughness={0.85} metalness={0.2} />
+          <meshStandardMaterial color="#334155" roughness={0.65} metalness={0.35} />
         </mesh>
 
-        {/* Animated Belt Slats */}
+        {/* Animated Metallic Belt Slats */}
         {slats.map((xPos, idx) => (
           <mesh
             key={`slat-${idx}`}
@@ -125,23 +123,23 @@ export const ConveyorAssembly: React.FC = () => {
           >
             <boxGeometry args={[0.14, 0.03, CONVEYOR_GEOMETRY.width - 0.12]} />
             <meshStandardMaterial
-              color={conveyor.status === 'RUNNING' ? '#334155' : '#1e293b'}
-              roughness={0.6}
-              metalness={0.4}
+              color={conveyor.status === 'RUNNING' ? '#94A3B8' : '#64748B'}
+              roughness={0.35}
+              metalness={0.75}
             />
           </mesh>
         ))}
 
-        {/* Support Legs */}
+        {/* Steel Support Legs */}
         {legs.map((x) => (
           <group key={`leg-${x}`} position={[x, 0.48, CONVEYOR_GEOMETRY.z]}>
             <mesh position={[0, 0, -0.7]} castShadow>
               <boxGeometry args={[0.16, 0.96, 0.16]} />
-              <meshStandardMaterial color="#334155" metalness={0.7} roughness={0.4} />
+              <meshStandardMaterial color="#64748B" metalness={0.75} roughness={0.35} />
             </mesh>
             <mesh position={[0, 0, 0.7]} castShadow>
               <boxGeometry args={[0.16, 0.96, 0.16]} />
-              <meshStandardMaterial color="#334155" metalness={0.7} roughness={0.4} />
+              <meshStandardMaterial color="#64748B" metalness={0.75} roughness={0.35} />
             </mesh>
           </group>
         ))}
@@ -153,16 +151,16 @@ export const ConveyorAssembly: React.FC = () => {
         >
           <cylinderGeometry args={[0.28, 0.28, 0.6, 16]} />
           <meshStandardMaterial
-            color="#ff9900"
-            emissive={conveyor.status === 'RUNNING' ? '#f97316' : '#000000'}
-            emissiveIntensity={0.25}
-            metalness={0.6}
-            roughness={0.35}
+            color="#F59E0B"
+            emissive={conveyor.status === 'RUNNING' ? '#F59E0B' : '#000000'}
+            emissiveIntensity={0.2}
+            metalness={0.65}
+            roughness={0.3}
           />
         </mesh>
       </group>
 
-      {/* 3. Colour Detection Scanner Gantry (Clickable) */}
+      {/* 3. Colour Detection Scanner Gantry */}
       <group
         position={[scannerX, 0, CONVEYOR_GEOMETRY.z]}
         onClick={(e) => {
@@ -170,47 +168,43 @@ export const ConveyorAssembly: React.FC = () => {
           selectEntity({ kind: 'SCANNER', id: scanner.id });
         }}
       >
-        {/* Left & Right Pillars */}
         {[-1.05, 1.05].map((zOff, i) => (
           <mesh key={`pillar-${i}`} position={[0, 1.35, zOff]} castShadow>
             <boxGeometry args={[0.28, 2.7, 0.28]} />
             <meshStandardMaterial
-              color={isScannerSelected ? '#06b6d4' : '#334155'}
-              metalness={0.75}
-              roughness={0.3}
+              color={isScannerSelected ? '#2563EB' : '#64748B'}
+              metalness={0.8}
+              roughness={0.28}
             />
           </mesh>
         ))}
-        {/* Top Scanner Hood */}
         <mesh position={[0, 2.7, 0]} castShadow>
           <boxGeometry args={[0.9, 0.48, 2.4]} />
-          <meshStandardMaterial color="#0f172a" metalness={0.7} roughness={0.35} />
+          <meshStandardMaterial color="#E2E8F0" metalness={0.55} roughness={0.3} />
         </mesh>
-        {/* Optical Sensor Status Strip */}
         <mesh position={[0, 2.7, 1.22]}>
           <boxGeometry args={[0.65, 0.18, 0.05]} />
           <meshStandardMaterial
             color={scanColor}
             emissive={scanColor}
-            emissiveIntensity={scanner.status === 'RUNNING' ? 1.5 : 0.2}
+            emissiveIntensity={scanner.status === 'RUNNING' ? 1.4 : 0.2}
           />
         </mesh>
-        {/* Laser Curtain Plane */}
         {scanner.status === 'RUNNING' && (
           <mesh position={[0, 1.85, 0]}>
             <planeGeometry args={[0.04, 1.35]} />
             <meshBasicMaterial
               color={scanColor}
               transparent
-              opacity={0.22 + scanner.activeScanFlash * 0.65}
+              opacity={0.28 + scanner.activeScanFlash * 0.65}
               side={2}
             />
           </mesh>
         )}
         <Text
-          position={[0, 3.18, 0]}
-          fontSize={0.25}
-          color="#06b6d4"
+          position={[0, 3.22, 0]}
+          fontSize={0.26}
+          color="#172B4D"
           anchorX="center"
           anchorY="middle"
         >
@@ -220,16 +214,16 @@ export const ConveyorAssembly: React.FC = () => {
 
       {/* Rejection Bin next to Scanner */}
       <group position={[REJECTION_AREA_POS.x, 0, REJECTION_AREA_POS.z]}>
-        <mesh position={[0, 0.18, 0]} receiveShadow>
+        <mesh position={[0, 0.18, 0]} receiveShadow castShadow>
           <boxGeometry args={[2.6, 0.36, 2.0]} />
-          <meshStandardMaterial color="#2a1215" roughness={0.8} metalness={0.3} />
+          <meshStandardMaterial color="#FEE2E2" roughness={0.75} metalness={0.15} />
         </mesh>
-        <Text position={[0, 0.45, 1.1]} fontSize={0.24} color="#ef4444" anchorX="center">
+        <Text position={[0, 0.48, 1.12]} fontSize={0.25} color="#DC2626" anchorX="center">
           REJECT BAY
         </Text>
       </group>
 
-      {/* 4. Automated Loading Mechanism & Staging Dock (Clickable) */}
+      {/* 4. Automated Loading Mechanism & Staging Dock */}
       <group
         position={[LOADER_POS.x, 0, LOADER_POS.z]}
         onClick={(e) => {
@@ -237,36 +231,33 @@ export const ConveyorAssembly: React.FC = () => {
           selectEntity({ kind: 'LOADER', id: loader.id });
         }}
       >
-        {/* Pedestal Base */}
         <mesh position={[0, 0.65, -1.25]} castShadow>
           <cylinderGeometry args={[0.42, 0.52, 1.3, 16]} />
           <meshStandardMaterial
-            color={isLoaderSelected ? '#06b6d4' : '#334155'}
+            color={isLoaderSelected ? '#2563EB' : '#64748B'}
             metalness={0.75}
-            roughness={0.35}
+            roughness={0.3}
           />
         </mesh>
-        {/* Articulated Transfer Arm (extends along +X/+Z based on loader.armExtension) */}
         <group position={[loader.armExtension * 0.9, 1.35, loader.armExtension * 0.55]}>
           <mesh castShadow>
             <boxGeometry args={[1.45, 0.24, 0.32]} />
-            <meshStandardMaterial color="#ff9900" metalness={0.6} roughness={0.3} />
+            <meshStandardMaterial color="#F59E0B" metalness={0.6} roughness={0.3} />
           </mesh>
-          {/* Gripper Head */}
           <mesh position={[0.65, -0.2, 0]} castShadow>
             <boxGeometry args={[0.32, 0.34, 0.65]} />
-            <meshStandardMaterial color="#0f172a" metalness={0.8} roughness={0.25} />
+            <meshStandardMaterial color="#334155" metalness={0.8} roughness={0.25} />
           </mesh>
         </group>
       </group>
 
       {/* Staging Buffer Platform */}
       <group position={[STAGING_DOCK_POS.x + 0.7, 0, STAGING_DOCK_POS.z]}>
-        <mesh position={[0, 0.12, 0]} receiveShadow>
+        <mesh position={[0, 0.12, 0]} receiveShadow castShadow>
           <boxGeometry args={[2.8, 0.24, 2.6]} />
-          <meshStandardMaterial color="#1e293b" metalness={0.5} roughness={0.5} />
+          <meshStandardMaterial color="#E2E8F0" metalness={0.4} roughness={0.45} />
         </mesh>
-        <Text position={[0, 0.26, 1.45]} fontSize={0.24} color="#eab308" anchorX="center">
+        <Text position={[0, 0.32, 1.48]} fontSize={0.25} color="#B45309" anchorX="center">
           STAGING DOCK
         </Text>
       </group>

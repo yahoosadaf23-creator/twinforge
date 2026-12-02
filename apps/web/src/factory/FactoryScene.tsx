@@ -35,10 +35,10 @@ class CanvasErrorBoundary extends Component<{ children: ReactNode }, CanvasBound
   render() {
     if (this.state.hasError) {
       return (
-        <div className="flex h-full w-full items-center justify-center bg-navy-950 p-6 text-center">
-          <div className="max-w-md rounded-xl border border-telemetry-red/40 bg-navy-900 p-6">
-            <h2 className="text-lg font-semibold text-telemetry-red">3D Renderer Unavailable</h2>
-            <p className="mt-2 text-sm text-slate-300">
+        <div className="flex h-full w-full items-center justify-center bg-[#F4F7FB] p-6 text-center">
+          <div className="max-w-md rounded-xl border border-red-200 bg-white p-6 shadow-sm">
+            <h2 className="text-lg font-semibold text-[#DC2626]">3D Renderer Unavailable</h2>
+            <p className="mt-2 text-sm text-[#64748B]">
               WebGL context could not be initialized: {this.state.message}
             </p>
           </div>
@@ -57,30 +57,32 @@ export const FactoryScene: React.FC = () => {
       <Canvas
         shadows
         dpr={[1, 2]}
-        camera={{ position: [-18, 19, 25], fov: 46, near: 0.2, far: 160 }}
-        className="h-full w-full bg-[#060c18]"
+        camera={{ position: [-23, 24, 31], fov: 44, near: 0.2, far: 180 }}
+        className="h-full w-full bg-[#E8EFF7]"
       >
-        <color attach="background" args={['#060c18']} />
-        <fog attach="fog" args={['#060c18', 48, 95]} />
+        <color attach="background" args={['#E8EFF7']} />
+        <fog attach="fog" args={['#E8EFF7', 70, 145]} />
 
-        {/* Industrial Warehouse Lighting */}
-        <ambientLight intensity={0.48} color="#cbd5e1" />
-        <hemisphereLight args={['#bae6fd', '#0f172a', 0.45]} />
+        {/* Bright Industrial Daylight Lighting */}
+        <ambientLight intensity={0.78} color="#ffffff" />
+        <hemisphereLight args={['#ffffff', '#cbd5e1', 0.65]} />
         <directionalLight
-          position={[18, 28, 16]}
-          intensity={1.35}
-          color="#f8fafc"
+          position={[20, 32, 18]}
+          intensity={1.55}
+          color="#fffbeb"
           castShadow
           shadow-mapSize={[2048, 2048]}
+          shadow-bias={-0.0004}
           shadow-camera-left={-26}
           shadow-camera-right={26}
           shadow-camera-top={22}
           shadow-camera-bottom={-22}
           shadow-camera-near={2}
-          shadow-camera-far={75}
+          shadow-camera-far={85}
         />
-        <pointLight position={[-6, 7, -8]} intensity={1.1} distance={22} color="#e0f2fe" />
-        <pointLight position={[12, 7, 0]} intensity={1.0} distance={24} color="#e0f2fe" />
+        <directionalLight position={[-22, 18, -14]} intensity={0.45} color="#e0f2fe" />
+        <pointLight position={[-6, 8, -8]} intensity={0.9} distance={26} color="#ffffff" />
+        <pointLight position={[12, 8, 2]} intensity={0.9} distance={26} color="#ffffff" />
 
         <SimulationLoop />
         <CameraRig />

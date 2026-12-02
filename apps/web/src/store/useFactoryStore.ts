@@ -301,9 +301,10 @@ export const useFactoryStore = create<FactoryStoreState>((set, get) => ({
   cameraPreset: 'isometric',
   selectedEntity: null,
   userSession: {
-    username: 'operator.demo',
+    username: 'admin.demo',
     role: 'ADMIN',
     authProvider: 'LOCAL_MOCK',
+    authenticated: true,
   },
 
   backendStatus: 'DISCONNECTED',
@@ -1237,15 +1238,17 @@ export const useFactoryStore = create<FactoryStoreState>((set, get) => ({
         username,
         role,
         authProvider: 'LOCAL_MOCK',
+        authenticated: true,
       },
     }),
 
   logoutUser: () =>
     set({
       userSession: {
-        username: 'guest.viewer',
+        username: 'guest',
         role: 'VIEWER',
         authProvider: 'LOCAL_MOCK',
+        authenticated: false,
       },
     }),
 

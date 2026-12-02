@@ -4,21 +4,24 @@ export default {
   theme: {
     extend: {
       colors: {
-        navy: {
-          950: '#050a14',
-          900: '#091224',
-          800: '#0f1c36',
-          700: '#17294d',
+        brand: {
+          bg: '#F4F7FB',
+          card: '#FFFFFF',
+          primary: '#2563EB',
+          orange: '#F59E0B',
+          ink: '#172B4D',
+          muted: '#64748B',
+          border: '#E2E8F0',
         },
         aws: {
-          orange: '#ff9900',
-          amber: '#f97316',
+          orange: '#F59E0B',
+          amber: '#D97706',
         },
         telemetry: {
-          cyan: '#06b6d4',
-          green: '#22c55e',
-          yellow: '#eab308',
-          red: '#ef4444',
+          cyan: '#2563EB',
+          green: '#16A34A',
+          yellow: '#F59E0B',
+          red: '#DC2626',
         },
       },
       fontFamily: {

@@ -27,65 +27,67 @@ export const StorageZones3D: React.FC = () => {
               selectEntity({ kind: 'STORAGE_ZONE', id: cfg.id });
             }}
           >
-            {/* Floor Zone Pad */}
+            {/* Light Industrial Bay Pad */}
             <mesh position={[0, 0.015, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
               <planeGeometry args={[5.4, 5.2]} />
               <meshStandardMaterial
-                color={isSelected ? '#1e3a5f' : '#0f172a'}
-                roughness={0.85}
-                metalness={0.2}
+                color={isSelected ? '#DBEAFE' : '#F8FAFC'}
+                roughness={0.8}
+                metalness={0.1}
               />
             </mesh>
 
             {/* Colour-Coded Perimeter Stripes */}
             {[
-              [0, 0.02, -2.55, 5.4, 0.02, 0.14],
-              [0, 0.02, 2.55, 5.4, 0.02, 0.14],
-              [-2.65, 0.02, 0, 0.14, 0.02, 5.2],
-              [2.65, 0.02, 0, 0.14, 0.02, 5.2],
+              [0, 0.025, -2.55, 5.4, 0.03, 0.16],
+              [0, 0.025, 2.55, 5.4, 0.03, 0.16],
+              [-2.65, 0.025, 0, 0.16, 0.03, 5.2],
+              [2.65, 0.025, 0, 0.16, 0.03, 5.2],
             ].map(([x, y, z, w, h, d], idx) => (
               <mesh key={idx} position={[x, y, z]}>
                 <boxGeometry args={[w, h, d]} />
                 <meshStandardMaterial
                   color={hex}
                   emissive={hex}
-                  emissiveIntensity={isSelected ? 1.1 : 0.45}
+                  emissiveIntensity={isSelected ? 0.65 : 0.25}
                 />
               </mesh>
             ))}
 
-            {/* Industrial Pallet Rack Frame */}
+            {/* Galvanized Steel Pallet Rack Frame */}
             <group position={[1.45, 0, 0]}>
               {[-2.1, 2.1].map((zOff, i) => (
                 <mesh key={`upright-${i}`} position={[0, 1.8, zOff]} castShadow>
                   <boxGeometry args={[0.2, 3.6, 0.2]} />
-                  <meshStandardMaterial color="#334155" metalness={0.7} roughness={0.35} />
+                  <meshStandardMaterial color="#64748B" metalness={0.75} roughness={0.3} />
                 </mesh>
               ))}
               {[1.2, 2.4, 3.4].map((yPos, i) => (
                 <mesh key={`shelf-${i}`} position={[0, yPos, 0]} castShadow receiveShadow>
                   <boxGeometry args={[1.6, 0.12, 4.4]} />
-                  <meshStandardMaterial color="#1e293b" metalness={0.6} roughness={0.45} />
+                  <meshStandardMaterial color="#CBD5E1" metalness={0.65} roughness={0.35} />
                 </mesh>
               ))}
               {/* Zone Beacon Pillar */}
               <mesh position={[0, 3.9, 2.1]}>
-                <cylinderGeometry args={[0.14, 0.14, 0.35, 16]} />
-                <meshStandardMaterial color={hex} emissive={hex} emissiveIntensity={1.5} />
+                <cylinderGeometry args={[0.15, 0.15, 0.35, 16]} />
+                <meshStandardMaterial color={hex} emissive={hex} emissiveIntensity={1.1} />
               </mesh>
             </group>
 
             {/* Capacity Indicator Bar */}
             <mesh position={[-2.35, 0.08, 0]}>
               <boxGeometry args={[0.18, 0.12, 4.2 * Math.max(0.04, fillRatio)]} />
-              <meshStandardMaterial color={hex} emissive={hex} emissiveIntensity={0.8} />
+              <meshStandardMaterial color={hex} emissive={hex} emissiveIntensity={0.4} />
             </mesh>
 
             {/* Zone Overhead Sign */}
             <Text
-              position={[0, 3.95, 0]}
+              position={[0, 4.1, 0]}
               fontSize={0.42}
-              color={hex}
+              color="#172B4D"
+              outlineWidth={0.035}
+              outlineColor="#FFFFFF"
               anchorX="center"
               anchorY="middle"
             >

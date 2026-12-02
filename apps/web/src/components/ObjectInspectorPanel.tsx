@@ -14,9 +14,9 @@ import { useFactoryStore } from '../store/useFactoryStore';
 import { BOX_COLOR_HEX } from '../services/seededRng';
 
 const MetricRow: React.FC<{ label: string; value: React.ReactNode }> = ({ label, value }) => (
-  <div className="flex items-center justify-between border-b border-navy-800 py-1.5 text-xs">
-    <span className="text-slate-400">{label}</span>
-    <span className="font-mono font-medium text-slate-100">{value}</span>
+  <div className="flex items-center justify-between border-b border-[#E2E8F0] py-2 text-xs">
+    <span className="text-[#64748B]">{label}</span>
+    <span className="font-mono font-semibold text-[#172B4D]">{value}</span>
   </div>
 );
 
@@ -51,11 +51,11 @@ export const ObjectInspectorPanel: React.FC = () => {
       case 'CONVEYOR':
         return (
           <>
-            <div className="flex items-center gap-2 text-telemetry-cyan">
+            <div className="flex items-center gap-2 text-[#2563EB]">
               <Cpu className="h-4 w-4" />
-              <h3 className="text-sm font-semibold text-white">{conveyor.name}</h3>
+              <h3 className="text-sm font-bold text-[#172B4D]">{conveyor.name}</h3>
             </div>
-            <div className="mt-3 space-y-0.5">
+            <div className="mt-3">
               <MetricRow label="Status" value={conveyor.status} />
               <MetricRow label="Belt Speed" value={`${conveyor.speedMetersPerSec.toFixed(1)} m/s`} />
               <MetricRow label="Motor Temp" value={`${conveyor.motorTempC.toFixed(1)} °C`} />
@@ -63,9 +63,11 @@ export const ObjectInspectorPanel: React.FC = () => {
             </div>
             <div className="mt-4 space-y-3">
               <div>
-                <label className="mb-1 flex justify-between text-[11px] text-slate-400">
+                <label className="mb-1 flex justify-between text-[11px] text-[#64748B]">
                   <span>Conveyor Speed</span>
-                  <span className="font-mono text-slate-200">{conveyor.speedMetersPerSec.toFixed(1)} m/s</span>
+                  <span className="font-mono font-semibold text-[#172B4D]">
+                    {conveyor.speedMetersPerSec.toFixed(1)} m/s
+                  </span>
                 </label>
                 <input
                   type="range"
@@ -74,13 +76,13 @@ export const ObjectInspectorPanel: React.FC = () => {
                   step={0.1}
                   value={conveyor.speedMetersPerSec}
                   onChange={(e) => setConveyorSpeed(Number(e.target.value))}
-                  className="w-full accent-aws-orange"
+                  className="w-full accent-[#2563EB]"
                 />
               </div>
               <button
                 type="button"
                 onClick={toggleConveyor}
-                className="w-full rounded-lg bg-navy-800 py-1.5 text-xs font-semibold text-white ring-1 ring-navy-700 hover:bg-navy-700"
+                className="w-full rounded-xl border border-[#E2E8F0] bg-[#F4F7FB] py-2 text-xs font-semibold text-[#172B4D] hover:bg-slate-200/70"
               >
                 {conveyor.status === 'RUNNING' ? 'Stop Conveyor' : 'Start Conveyor'}
               </button>
@@ -91,26 +93,23 @@ export const ObjectInspectorPanel: React.FC = () => {
       case 'SCANNER':
         return (
           <>
-            <div className="flex items-center gap-2 text-telemetry-cyan">
+            <div className="flex items-center gap-2 text-[#2563EB]">
               <ScanLine className="h-4 w-4" />
-              <h3 className="text-sm font-semibold text-white">{scanner.name}</h3>
+              <h3 className="text-sm font-bold text-[#172B4D]">{scanner.name}</h3>
             </div>
-            <p className="mt-1 rounded bg-navy-800/80 px-2 py-1 text-[11px] text-slate-300">
-              Mode: <span className="font-mono text-aws-orange">{scanner.sensorMode}</span> (Software RGB sensor; no physical camera)
+            <p className="mt-2 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-[11px] text-amber-800">
+              Mode: <span className="font-mono font-semibold">{scanner.sensorMode}</span> (Software RGB sensor)
             </p>
-            <div className="mt-3 space-y-0.5">
+            <div className="mt-3">
               <MetricRow label="Status" value={scanner.status} />
-              <MetricRow
-                label="Detected Colour"
-                value={scanner.lastDetectedColor ?? '—'}
-              />
+              <MetricRow label="Detected Colour" value={scanner.lastDetectedColor ?? '—'} />
               <MetricRow
                 label="RGB Values"
                 value={
                   scanner.lastRgb ? (
                     <span className="inline-flex items-center gap-1.5">
                       <span
-                        className="inline-block h-2.5 w-2.5 rounded-sm border border-white/30"
+                        className="inline-block h-2.5 w-2.5 rounded-sm border border-[#E2E8F0]"
                         style={{
                           backgroundColor: `rgb(${scanner.lastRgb.r}, ${scanner.lastRgb.g}, ${scanner.lastRgb.b})`,
                         }}
@@ -136,7 +135,7 @@ export const ObjectInspectorPanel: React.FC = () => {
             <button
               type="button"
               onClick={toggleScanner}
-              className="mt-4 w-full rounded-lg bg-navy-800 py-1.5 text-xs font-semibold text-white ring-1 ring-navy-700 hover:bg-navy-700"
+              className="mt-4 w-full rounded-xl border border-[#E2E8F0] bg-[#F4F7FB] py-2 text-xs font-semibold text-[#172B4D] hover:bg-slate-200/70"
             >
               {scanner.status === 'RUNNING' ? 'Disable Scanner' : 'Enable Scanner'}
             </button>
@@ -146,11 +145,11 @@ export const ObjectInspectorPanel: React.FC = () => {
       case 'LOADER':
         return (
           <>
-            <div className="flex items-center gap-2 text-aws-orange">
+            <div className="flex items-center gap-2 text-[#F59E0B]">
               <Cpu className="h-4 w-4" />
-              <h3 className="text-sm font-semibold text-white">{loader.name}</h3>
+              <h3 className="text-sm font-bold text-[#172B4D]">{loader.name}</h3>
             </div>
-            <div className="mt-3 space-y-0.5">
+            <div className="mt-3">
               <MetricRow label="Status" value={loader.status} />
               <MetricRow label="Staging Queue" value={`${loader.stagingCount} boxes`} />
               <MetricRow label="Total Transferred" value={loader.totalLoaded} />
@@ -158,7 +157,7 @@ export const ObjectInspectorPanel: React.FC = () => {
             <button
               type="button"
               onClick={toggleLoader}
-              className="mt-4 w-full rounded-lg bg-navy-800 py-1.5 text-xs font-semibold text-white ring-1 ring-navy-700 hover:bg-navy-700"
+              className="mt-4 w-full rounded-xl border border-[#E2E8F0] bg-[#F4F7FB] py-2 text-xs font-semibold text-[#172B4D] hover:bg-slate-200/70"
             >
               {loader.status === 'RUNNING' ? 'Stop Loader' : 'Start Loader'}
             </button>
@@ -168,11 +167,11 @@ export const ObjectInspectorPanel: React.FC = () => {
       case 'TRUCK':
         return (
           <>
-            <div className="flex items-center gap-2 text-aws-orange">
+            <div className="flex items-center gap-2 text-[#2563EB]">
               <Truck className="h-4 w-4" />
-              <h3 className="text-sm font-semibold text-white">{truck.name}</h3>
+              <h3 className="text-sm font-bold text-[#172B4D]">{truck.name}</h3>
             </div>
-            <div className="mt-3 space-y-0.5">
+            <div className="mt-3">
               <MetricRow label="Status" value={truck.status} />
               <MetricRow label="Operating Mode" value={truck.mode} />
               <MetricRow label="Battery" value={`${truck.batteryPct.toFixed(1)}%`} />
@@ -186,17 +185,14 @@ export const ObjectInspectorPanel: React.FC = () => {
                 value={`${truck.carriedBoxIds.length} / ${truck.loadCapacity}`}
               />
               <MetricRow label="Distance Driven" value={`${truck.totalDistanceMeters.toFixed(1)} m`} />
-              <MetricRow
-                label="Destination"
-                value={truck.currentDestination ?? 'NONE'}
-              />
+              <MetricRow label="Destination" value={truck.currentDestination ?? 'NONE'} />
             </div>
 
-            <div className="mt-3 space-y-2 border-t border-navy-800 pt-2">
+            <div className="mt-3 space-y-2.5 border-t border-[#E2E8F0] pt-3">
               <div>
-                <label className="flex justify-between text-[11px] text-slate-400">
+                <label className="flex justify-between text-[11px] text-[#64748B]">
                   <span>Load Capacity</span>
-                  <span className="font-mono text-slate-200">{truck.loadCapacity} boxes</span>
+                  <span className="font-mono font-semibold text-[#172B4D]">{truck.loadCapacity} boxes</span>
                 </label>
                 <input
                   type="range"
@@ -205,13 +201,13 @@ export const ObjectInspectorPanel: React.FC = () => {
                   step={1}
                   value={truck.loadCapacity}
                   onChange={(e) => setTruckCapacity(Number(e.target.value))}
-                  className="w-full accent-aws-orange"
+                  className="w-full accent-[#2563EB]"
                 />
               </div>
               <div>
-                <label className="flex justify-between text-[11px] text-slate-400">
+                <label className="flex justify-between text-[11px] text-[#64748B]">
                   <span>Charging Threshold</span>
-                  <span className="font-mono text-slate-200">{truck.chargingThresholdPct}%</span>
+                  <span className="font-mono font-semibold text-[#172B4D]">{truck.chargingThresholdPct}%</span>
                 </label>
                 <input
                   type="range"
@@ -220,7 +216,7 @@ export const ObjectInspectorPanel: React.FC = () => {
                   step={5}
                   value={truck.chargingThresholdPct}
                   onChange={(e) => setChargingThreshold(Number(e.target.value))}
-                  className="w-full accent-telemetry-cyan"
+                  className="w-full accent-[#2563EB]"
                 />
               </div>
             </div>
@@ -229,42 +225,42 @@ export const ObjectInspectorPanel: React.FC = () => {
               <button
                 type="button"
                 onClick={() => dispatchTruckPreview('RED_ZONE')}
-                className="rounded bg-navy-800 px-2 py-1 text-[11px] text-slate-200 ring-1 ring-navy-700 hover:bg-navy-700"
+                className="rounded-lg border border-[#E2E8F0] bg-[#F4F7FB] px-2 py-1.5 text-[11px] font-semibold text-[#172B4D] hover:bg-slate-200/70"
               >
                 A* → Red
               </button>
               <button
                 type="button"
                 onClick={() => dispatchTruckPreview('CHARGING_STATION')}
-                className="rounded bg-navy-800 px-2 py-1 text-[11px] text-slate-200 ring-1 ring-navy-700 hover:bg-navy-700"
+                className="rounded-lg border border-[#E2E8F0] bg-[#F4F7FB] px-2 py-1.5 text-[11px] font-semibold text-[#172B4D] hover:bg-slate-200/70"
               >
                 A* → Charge
               </button>
               <button
                 type="button"
                 onClick={manualLoadTruck}
-                className="rounded bg-navy-800 px-2 py-1 text-[11px] text-slate-200 ring-1 ring-navy-700 hover:bg-navy-700"
+                className="rounded-lg border border-[#E2E8F0] bg-[#F4F7FB] px-2 py-1.5 text-[11px] font-semibold text-[#172B4D] hover:bg-slate-200/70"
               >
                 Load Boxes
               </button>
               <button
                 type="button"
                 onClick={manualUnloadTruck}
-                className="rounded bg-navy-800 px-2 py-1 text-[11px] text-slate-200 ring-1 ring-navy-700 hover:bg-navy-700"
+                className="rounded-lg border border-[#E2E8F0] bg-[#F4F7FB] px-2 py-1.5 text-[11px] font-semibold text-[#172B4D] hover:bg-slate-200/70"
               >
                 Unload Here
               </button>
               <button
                 type="button"
                 onClick={() => setTruckBatteryLevel(18)}
-                className="rounded bg-telemetry-yellow/20 px-2 py-1 text-[11px] text-telemetry-yellow ring-1 ring-telemetry-yellow/40 hover:bg-telemetry-yellow/30"
+                className="rounded-lg border border-amber-200 bg-amber-50 px-2 py-1.5 text-[11px] font-semibold text-amber-800 hover:bg-amber-100"
               >
                 Test Low Bat
               </button>
               <button
                 type="button"
                 onClick={stopTruck}
-                className="rounded bg-telemetry-red/20 px-2 py-1 text-[11px] text-telemetry-red ring-1 ring-telemetry-red/40 hover:bg-telemetry-red/30"
+                className="rounded-lg border border-red-200 bg-red-50 px-2 py-1.5 text-[11px] font-semibold text-red-600 hover:bg-red-100"
               >
                 Stop Truck
               </button>
@@ -278,9 +274,9 @@ export const ObjectInspectorPanel: React.FC = () => {
           <>
             <div className="flex items-center gap-2">
               <Warehouse className="h-4 w-4" style={{ color: BOX_COLOR_HEX[zone.color] }} />
-              <h3 className="text-sm font-semibold text-white">{zone.name}</h3>
+              <h3 className="text-sm font-bold text-[#172B4D]">{zone.name}</h3>
             </div>
-            <div className="mt-3 space-y-0.5">
+            <div className="mt-3">
               <MetricRow label="Assigned Colour" value={zone.color} />
               <MetricRow label="Number of Boxes" value={zone.boxCount} />
               <MetricRow label="Available Capacity" value={zone.capacity - zone.boxCount} />
@@ -293,11 +289,11 @@ export const ObjectInspectorPanel: React.FC = () => {
       case 'CHARGING_STATION':
         return (
           <>
-            <div className="flex items-center gap-2 text-telemetry-green">
+            <div className="flex items-center gap-2 text-[#16A34A]">
               <BatteryCharging className="h-4 w-4" />
-              <h3 className="text-sm font-semibold text-white">{chargingStation.name}</h3>
+              <h3 className="text-sm font-bold text-[#172B4D]">{chargingStation.name}</h3>
             </div>
-            <div className="mt-3 space-y-0.5">
+            <div className="mt-3">
               <MetricRow label="Status" value={chargingStation.status} />
               <MetricRow label="Occupied" value={chargingStation.isOccupied ? 'YES' : 'NO'} />
               <MetricRow label="Output Power" value={`${chargingStation.outputKw} kW`} />
@@ -308,14 +304,14 @@ export const ObjectInspectorPanel: React.FC = () => {
       case 'CONTROL_STATION':
         return (
           <>
-            <div className="flex items-center gap-2 text-telemetry-cyan">
+            <div className="flex items-center gap-2 text-[#2563EB]">
               <Monitor className="h-4 w-4" />
-              <h3 className="text-sm font-semibold text-white">{controlStation.name}</h3>
+              <h3 className="text-sm font-bold text-[#172B4D]">{controlStation.name}</h3>
             </div>
-            <div className="mt-3 space-y-0.5">
+            <div className="mt-3">
               <MetricRow label="Active Operators" value={controlStation.activeOperators} />
               <MetricRow label="Telemetry Rate" value={`${controlStation.telemetryRateHz} Hz`} />
-              <MetricRow label="Digital Twin Sync" value="Phase 5 (TwinMaker)" />
+              <MetricRow label="Twin Sync Target" value="AWS IoT TwinMaker" />
             </div>
           </>
         );
@@ -323,15 +319,15 @@ export const ObjectInspectorPanel: React.FC = () => {
       case 'BOX': {
         const box = boxes.find((b) => b.id === selectedEntity.id);
         if (!box) {
-          return <p className="text-xs text-slate-400">Box is no longer in active scene.</p>;
+          return <p className="text-xs text-[#64748B]">Box is no longer in active scene.</p>;
         }
         return (
           <>
             <div className="flex items-center gap-2">
               <Box className="h-4 w-4" style={{ color: BOX_COLOR_HEX[box.trueColor] }} />
-              <h3 className="text-sm font-semibold text-white">{box.id}</h3>
+              <h3 className="text-sm font-bold text-[#172B4D]">{box.id}</h3>
             </div>
-            <div className="mt-3 space-y-0.5">
+            <div className="mt-3">
               <MetricRow label="Status" value={box.status} />
               <MetricRow label="True Colour" value={box.trueColor} />
               <MetricRow label="Detected Colour" value={box.detectedColor ?? 'Pending scan'} />
@@ -368,20 +364,20 @@ export const ObjectInspectorPanel: React.FC = () => {
     <AnimatePresence>
       {selectedEntity && (
         <motion.aside
-          initial={{ opacity: 0, x: 24 }}
+          initial={{ opacity: 0, x: 20 }}
           animate={{ opacity: 1, x: 0 }}
-          exit={{ opacity: 0, x: 24 }}
-          transition={{ duration: 0.18 }}
-          className="pointer-events-auto w-80 rounded-xl border border-navy-700 bg-navy-900/95 p-4 shadow-2xl backdrop-blur-md"
+          exit={{ opacity: 0, x: 20 }}
+          transition={{ duration: 0.16 }}
+          className="flex w-80 shrink-0 flex-col overflow-y-auto rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-4 shadow-sm"
         >
-          <div className="mb-2 flex items-center justify-between">
-            <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-telemetry-cyan">
+          <div className="mb-3 flex items-center justify-between border-b border-[#E2E8F0] pb-2">
+            <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#2563EB]">
               3D Object Inspector
             </span>
             <button
               type="button"
               onClick={() => selectEntity(null)}
-              className="rounded p-1 text-slate-400 hover:bg-navy-800 hover:text-white"
+              className="rounded-lg p-1 text-[#64748B] hover:bg-[#F4F7FB] hover:text-[#172B4D]"
               aria-label="Close inspector"
             >
               <X className="h-4 w-4" />

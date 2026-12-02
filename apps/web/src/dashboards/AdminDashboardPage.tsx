@@ -19,12 +19,12 @@ import { STORAGE_ZONE_CONFIG } from '../store/factoryLayout';
 import { getRolePermissions } from '../admin/rbac';
 
 const STATUS_BADGE: Record<string, string> = {
-  RUNNING: 'bg-telemetry-green/15 text-telemetry-green border-telemetry-green/40',
-  IDLE: 'bg-telemetry-cyan/15 text-telemetry-cyan border-telemetry-cyan/40',
-  STOPPED: 'bg-slate-700/40 text-slate-300 border-slate-600',
-  PAUSED: 'bg-telemetry-yellow/15 text-telemetry-yellow border-telemetry-yellow/40',
-  FAULT: 'bg-telemetry-red/15 text-telemetry-red border-telemetry-red/40',
-  LOW_BATTERY_STOP: 'bg-telemetry-red/15 text-telemetry-red border-telemetry-red/40',
+  RUNNING: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+  IDLE: 'bg-blue-50 text-[#2563EB] border-blue-200',
+  STOPPED: 'bg-slate-100 text-[#64748B] border-[#E2E8F0]',
+  PAUSED: 'bg-amber-50 text-amber-700 border-amber-200',
+  FAULT: 'bg-red-50 text-[#DC2626] border-red-200',
+  LOW_BATTERY_STOP: 'bg-red-50 text-[#DC2626] border-red-200',
 };
 
 export const AdminDashboardPage: React.FC = () => {
@@ -46,17 +46,18 @@ export const AdminDashboardPage: React.FC = () => {
   const activeAlerts = alerts.filter((a) => !a.resolved && a.severity !== 'INFO');
 
   const kpis = [
-    { label: 'Total Boxes Generated', value: metrics.totalGenerated, icon: Box, accent: 'text-aws-orange' },
-    { label: 'Total Boxes Sorted', value: metrics.totalSorted, icon: CheckCircle2, accent: 'text-telemetry-cyan' },
-    { label: 'Boxes In Transit', value: metrics.inTransitCount, icon: Activity, accent: 'text-telemetry-yellow' },
-    { label: 'Sorting Accuracy', value: `${metrics.sortingAccuracyPct.toFixed(1)}%`, icon: CheckCircle2, accent: 'text-telemetry-green' },
+    { label: 'Total Boxes Generated', value: metrics.totalGenerated, icon: Box, accent: 'text-[#F59E0B]', bg: 'bg-amber-50' },
+    { label: 'Total Boxes Sorted', value: metrics.totalSorted, icon: CheckCircle2, accent: 'text-[#2563EB]', bg: 'bg-blue-50' },
+    { label: 'Boxes In Transit', value: metrics.inTransitCount, icon: Activity, accent: 'text-[#F59E0B]', bg: 'bg-amber-50' },
+    { label: 'Sorting Accuracy', value: `${metrics.sortingAccuracyPct.toFixed(1)}%`, icon: CheckCircle2, accent: 'text-[#16A34A]', bg: 'bg-emerald-50' },
     {
       label: 'Avg Delivery Time',
       value: metrics.averageDeliveryTimeSec > 0 ? `${metrics.averageDeliveryTimeSec.toFixed(1)}s` : '—',
       icon: Clock,
-      accent: 'text-slate-100',
+      accent: 'text-[#172B4D]',
+      bg: 'bg-slate-100',
     },
-    { label: 'Truck Battery', value: `${Math.round(truck.batteryPct)}%`, icon: Battery, accent: 'text-telemetry-green' },
+    { label: 'Truck Battery', value: `${Math.round(truck.batteryPct)}%`, icon: Battery, accent: 'text-[#16A34A]', bg: 'bg-emerald-50' },
   ];
 
   const machines = [
@@ -68,10 +69,10 @@ export const AdminDashboardPage: React.FC = () => {
 
   return (
     <div className="mx-auto max-w-6xl space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-navy-800 pb-4">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#E2E8F0] pb-4">
         <div>
-          <h1 className="text-xl font-bold text-white">Operations Dashboard</h1>
-          <p className="mt-1 text-xs text-slate-400">
+          <h1 className="text-xl font-bold text-[#172B4D]">Operations Dashboard</h1>
+          <p className="mt-1 text-xs text-[#64748B]">
             Real-time overview of TwinForge sorting line, autonomous truck, and colour-wise storage.
           </p>
         </div>
@@ -87,8 +88,8 @@ export const AdminDashboardPage: React.FC = () => {
                   ? pauseSimulation
                   : resumeSimulation
               }
-              className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold text-navy-950 transition hover:brightness-110 ${
-                runState === 'RUNNING' ? 'bg-telemetry-yellow' : 'bg-telemetry-green'
+              className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold text-white shadow-sm transition ${
+                runState === 'RUNNING' ? 'bg-[#F59E0B] hover:bg-[#D97706]' : 'bg-[#16A34A] hover:bg-emerald-700'
               }`}
             >
               {runState === 'RUNNING' ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
@@ -97,7 +98,7 @@ export const AdminDashboardPage: React.FC = () => {
           )}
           <Link
             to="/factory"
-            className="inline-flex items-center gap-1.5 rounded-lg bg-telemetry-cyan px-3.5 py-2 text-xs font-semibold text-navy-950 transition hover:brightness-110"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-[#2563EB] px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-blue-700"
           >
             3D Factory
             <ArrowRight className="h-3.5 w-3.5" />
@@ -110,12 +111,14 @@ export const AdminDashboardPage: React.FC = () => {
         {kpis.map((kpi) => {
           const Icon = kpi.icon;
           return (
-            <div key={kpi.label} className="rounded-xl border border-navy-800 bg-navy-900 p-4">
-              <div className="flex items-center justify-between">
-                <span className="text-xs text-slate-400">{kpi.label}</span>
-                <Icon className={`h-4 w-4 ${kpi.accent}`} />
+            <div key={kpi.label} className="flex items-center justify-between rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-4 shadow-sm">
+              <div>
+                <span className="text-xs font-medium text-[#64748B]">{kpi.label}</span>
+                <p className="mt-1.5 font-mono text-2xl font-bold text-[#172B4D]">{kpi.value}</p>
               </div>
-              <p className={`mt-2 font-mono text-2xl font-bold ${kpi.accent}`}>{kpi.value}</p>
+              <div className={`flex h-10 w-10 items-center justify-center rounded-xl ${kpi.bg}`}>
+                <Icon className={`h-5 w-5 ${kpi.accent}`} />
+              </div>
             </div>
           );
         })}
@@ -123,32 +126,32 @@ export const AdminDashboardPage: React.FC = () => {
 
       {/* Colour-wise Inventory + Machine Status */}
       <div className="grid gap-6 lg:grid-cols-2">
-        <div className="rounded-xl border border-navy-800 bg-navy-900 p-5">
+        <div className="rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-5 shadow-sm">
           <div className="mb-4 flex items-center justify-between">
-            <h2 className="text-sm font-semibold text-white">Colour-Wise Inventory</h2>
-            <Link to="/admin/inventory" className="text-xs text-telemetry-cyan hover:underline">
+            <h2 className="text-sm font-bold text-[#172B4D]">Colour-Wise Inventory</h2>
+            <Link to="/admin/inventory" className="text-xs font-semibold text-[#2563EB] hover:underline">
               View ledger →
             </Link>
           </div>
-          <div className="space-y-3">
+          <div className="space-y-3.5">
             {STORAGE_ZONE_CONFIG.map((cfg) => {
               const zone = zones[cfg.id];
               const pct = Math.round((zone.boxCount / zone.capacity) * 100);
               return (
                 <div key={cfg.id}>
                   <div className="mb-1 flex items-center justify-between text-xs">
-                    <span className="flex items-center gap-2 font-medium text-slate-200">
+                    <span className="flex items-center gap-2 font-semibold text-[#172B4D]">
                       <span
                         className="h-2.5 w-2.5 rounded-sm"
                         style={{ backgroundColor: BOX_COLOR_HEX[cfg.color] }}
                       />
                       {zone.name}
                     </span>
-                    <span className="font-mono text-slate-300">
+                    <span className="font-mono text-[#64748B]">
                       {zone.boxCount} / {zone.capacity} ({pct}%)
                     </span>
                   </div>
-                  <div className="h-2 overflow-hidden rounded-full bg-navy-800">
+                  <div className="h-2.5 overflow-hidden rounded-full bg-[#F4F7FB]">
                     <div
                       className="h-full rounded-full transition-all"
                       style={{
@@ -163,13 +166,13 @@ export const AdminDashboardPage: React.FC = () => {
           </div>
         </div>
 
-        <div className="rounded-xl border border-navy-800 bg-navy-900 p-5">
+        <div className="rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-5 shadow-sm">
           <div className="mb-4 flex items-center justify-between">
-            <h2 className="flex items-center gap-2 text-sm font-semibold text-white">
-              <Cpu className="h-4 w-4 text-aws-orange" />
+            <h2 className="flex items-center gap-2 text-sm font-bold text-[#172B4D]">
+              <Cpu className="h-4 w-4 text-[#2563EB]" />
               Active Machine Status
             </h2>
-            <Link to="/admin/machines" className="text-xs text-telemetry-cyan hover:underline">
+            <Link to="/admin/machines" className="text-xs font-semibold text-[#2563EB] hover:underline">
               Manage →
             </Link>
           </div>
@@ -177,15 +180,15 @@ export const AdminDashboardPage: React.FC = () => {
             {machines.map((m) => (
               <div
                 key={m.name}
-                className="flex items-center justify-between rounded-lg border border-navy-800 bg-navy-950/60 px-3 py-2.5"
+                className="flex items-center justify-between rounded-xl border border-[#E2E8F0] bg-[#F4F7FB] px-3.5 py-2.5"
               >
                 <div>
-                  <p className="text-xs font-semibold text-white">{m.name}</p>
-                  <p className="font-mono text-[11px] text-slate-400">{m.detail}</p>
+                  <p className="text-xs font-bold text-[#172B4D]">{m.name}</p>
+                  <p className="font-mono text-[11px] text-[#64748B]">{m.detail}</p>
                 </div>
                 <span
-                  className={`rounded-full border px-2 py-0.5 font-mono text-[10px] font-semibold ${
-                    STATUS_BADGE[m.status] ?? 'border-slate-600 bg-navy-800 text-slate-300'
+                  className={`rounded-full border px-2.5 py-0.5 font-mono text-[10px] font-bold ${
+                    STATUS_BADGE[m.status] ?? 'border-[#E2E8F0] bg-white text-[#64748B]'
                   }`}
                 >
                   {m.status}
@@ -197,38 +200,38 @@ export const AdminDashboardPage: React.FC = () => {
       </div>
 
       {/* Active Alerts Strip */}
-      <div className="rounded-xl border border-navy-800 bg-navy-900 p-5">
+      <div className="rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-5 shadow-sm">
         <div className="mb-3 flex items-center justify-between">
-          <h2 className="flex items-center gap-2 text-sm font-semibold text-white">
-            <AlertTriangle className="h-4 w-4 text-telemetry-yellow" />
+          <h2 className="flex items-center gap-2 text-sm font-bold text-[#172B4D]">
+            <AlertTriangle className="h-4 w-4 text-[#F59E0B]" />
             Active Warnings & Faults ({activeAlerts.length})
           </h2>
-          <Link to="/admin/alerts" className="text-xs text-telemetry-cyan hover:underline">
+          <Link to="/admin/alerts" className="text-xs font-semibold text-[#2563EB] hover:underline">
             Open Fault Center →
           </Link>
         </div>
         {activeAlerts.length === 0 ? (
-          <p className="text-xs text-slate-400">No unresolved warnings or critical faults.</p>
+          <p className="text-xs text-[#64748B]">No unresolved warnings or critical faults.</p>
         ) : (
           <div className="space-y-2">
             {activeAlerts.slice(0, 4).map((a) => (
               <div
                 key={a.id}
-                className="flex items-center justify-between rounded-lg border border-navy-800 bg-navy-950/70 px-3 py-2 text-xs"
+                className="flex items-center justify-between rounded-xl border border-[#E2E8F0] bg-[#F4F7FB] px-3.5 py-2.5 text-xs"
               >
-                <span className="text-slate-200">
-                  <strong className="font-mono text-telemetry-yellow">[{a.severity}]</strong>{' '}
+                <span className="text-[#172B4D]">
+                  <strong className="font-mono text-[#D97706]">[{a.severity}]</strong>{' '}
                   {a.message}
                 </span>
-                <span className="font-mono text-[11px] text-slate-400">{a.source}</span>
+                <span className="font-mono text-[11px] text-[#64748B]">{a.source}</span>
               </div>
             ))}
           </div>
         )}
       </div>
 
-      <div className="flex items-center gap-2 text-[11px] text-slate-500">
-        <Truck className="h-3.5 w-3.5" />
+      <div className="flex items-center gap-2 text-xs text-[#64748B]">
+        <Truck className="h-3.5 w-3.5 text-[#2563EB]" />
         <span>Total Delivered: {metrics.totalDelivered} · Energy Consumed: {metrics.energyConsumedKwh.toFixed(3)} kWh</span>
       </div>
     </div>

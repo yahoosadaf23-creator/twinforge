@@ -7,16 +7,16 @@ import { useFactoryStore } from '../store/useFactoryStore';
 
 const PRESET_VIEWS = {
   isometric: {
-    pos: new THREE.Vector3(-18, 19, 25),
-    target: new THREE.Vector3(1, 0.5, -1),
+    pos: new THREE.Vector3(-23, 24, 31),
+    target: new THREE.Vector3(0.5, 0.4, 1.2),
   },
   top: {
-    pos: new THREE.Vector3(0, 38, 0.01),
+    pos: new THREE.Vector3(0, 44, 0.01),
     target: new THREE.Vector3(0, 0, 0),
   },
   orbit: {
-    pos: new THREE.Vector3(0, 14, 27),
-    target: new THREE.Vector3(0, 0.8, -1),
+    pos: new THREE.Vector3(0, 18, 33),
+    target: new THREE.Vector3(0, 0.8, 0.5),
   },
 } as const;
 
@@ -26,8 +26,8 @@ export const CameraRig: React.FC = () => {
   const cameraPreset = useFactoryStore((s) => s.cameraPreset);
 
   const isTransitioningRef = useRef(false);
-  const desiredPosRef = useRef(new THREE.Vector3(-18, 19, 25));
-  const desiredTargetRef = useRef(new THREE.Vector3(1, 0.5, -1));
+  const desiredPosRef = useRef(new THREE.Vector3(-23, 24, 31));
+  const desiredTargetRef = useRef(new THREE.Vector3(0.5, 0.4, 1.2));
   const prevTruckPosRef = useRef(new THREE.Vector3());
 
   useEffect(() => {
@@ -35,7 +35,7 @@ export const CameraRig: React.FC = () => {
     if (cameraPreset === 'follow-truck') {
       prevTruckPosRef.current.set(truckPos.x, truckPos.y, truckPos.z);
       desiredTargetRef.current.set(truckPos.x, 1.0, truckPos.z);
-      desiredPosRef.current.set(truckPos.x - 8, 9.5, truckPos.z + 11);
+      desiredPosRef.current.set(truckPos.x - 9, 10.5, truckPos.z + 12);
       isTransitioningRef.current = true;
     } else {
       const view = PRESET_VIEWS[cameraPreset];
@@ -93,10 +93,9 @@ export const CameraRig: React.FC = () => {
       enableDamping
       dampingFactor={0.08}
       minDistance={6}
-      maxDistance={52}
+      maxDistance={56}
       maxPolarAngle={Math.PI / 2 - 0.05}
       onStart={() => {
-        // Yield immediately if user drags/zooms manually
         if (cameraPreset !== 'follow-truck') {
           isTransitioningRef.current = false;
         }

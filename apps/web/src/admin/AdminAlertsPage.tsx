@@ -27,10 +27,10 @@ export const AdminAlertsPage: React.FC = () => {
 
   return (
     <div className="mx-auto max-w-6xl space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-navy-800 pb-4">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#E2E8F0] pb-4">
         <div>
-          <h1 className="text-xl font-bold text-white">Fault Management & Alerts</h1>
-          <p className="mt-1 text-xs text-slate-400">
+          <h1 className="text-xl font-bold text-[#172B4D]">Fault Management & Alerts</h1>
+          <p className="mt-1 text-xs text-[#64748B]">
             Inject realistic industrial faults to test recovery, A* obstacle avoidance, and alert resolution.
           </p>
         </div>
@@ -39,7 +39,7 @@ export const AdminAlertsPage: React.FC = () => {
           type="button"
           disabled={!perms.canResolveAlerts}
           onClick={clearAllFaults}
-          className="inline-flex items-center gap-2 rounded-lg bg-telemetry-green px-4 py-2 text-xs font-semibold text-navy-950 transition hover:brightness-110 disabled:opacity-50"
+          className="inline-flex items-center gap-2 rounded-xl bg-[#16A34A] px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-emerald-700 disabled:opacity-50"
         >
           <Wrench className="h-3.5 w-3.5" />
           Repair & Clear All Faults
@@ -47,14 +47,14 @@ export const AdminAlertsPage: React.FC = () => {
       </div>
 
       {/* Fault Injection Panel */}
-      <div className="rounded-xl border border-navy-800 bg-navy-900 p-5">
+      <div className="rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-5 shadow-sm">
         <div className="mb-3 flex items-center justify-between">
-          <h2 className="flex items-center gap-2 text-sm font-semibold text-white">
-            <AlertTriangle className="h-4 w-4 text-aws-orange" />
+          <h2 className="flex items-center gap-2 text-sm font-bold text-[#172B4D]">
+            <AlertTriangle className="h-4 w-4 text-[#F59E0B]" />
             Fault Simulation Controls
           </h2>
           {!perms.canInjectFaults && (
-            <span className="text-[11px] text-telemetry-yellow">
+            <span className="text-[11px] font-semibold text-[#D97706]">
               Admin role required to inject faults
             </span>
           )}
@@ -67,29 +67,29 @@ export const AdminAlertsPage: React.FC = () => {
               type="button"
               disabled={!perms.canInjectFaults}
               onClick={() => injectFault(f.type)}
-              className="rounded-xl border border-telemetry-red/30 bg-navy-950/80 p-3 text-left transition hover:border-telemetry-red hover:bg-telemetry-red/10 disabled:opacity-45"
+              className="rounded-xl border border-red-200 bg-red-50/60 p-3 text-left transition hover:border-red-300 hover:bg-red-50 disabled:opacity-45"
             >
-              <p className="text-xs font-semibold text-telemetry-red">{f.label}</p>
-              <p className="mt-1 text-[11px] text-slate-400">{f.desc}</p>
+              <p className="text-xs font-bold text-[#DC2626]">{f.label}</p>
+              <p className="mt-1 text-[11px] text-[#64748B]">{f.desc}</p>
             </button>
           ))}
         </div>
       </div>
 
       {/* Alert History Table */}
-      <div className="rounded-xl border border-navy-800 bg-navy-900 p-5">
+      <div className="rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-5 shadow-sm">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-sm font-semibold text-white">System Alerts ({filtered.length})</h2>
+          <h2 className="text-sm font-bold text-[#172B4D]">System Alerts ({filtered.length})</h2>
           <div className="flex gap-1">
             {(['ALL', 'CRITICAL', 'WARNING', 'INFO'] as const).map((sev) => (
               <button
                 key={sev}
                 type="button"
                 onClick={() => setSeverityFilter(sev)}
-                className={`rounded px-2.5 py-1 font-mono text-[11px] font-medium transition ${
+                className={`rounded-lg px-2.5 py-1 font-mono text-[11px] font-semibold transition ${
                   severityFilter === sev
-                    ? 'bg-telemetry-cyan text-navy-950'
-                    : 'bg-navy-800 text-slate-300 hover:bg-navy-700'
+                    ? 'bg-[#2563EB] text-white'
+                    : 'bg-[#F4F7FB] text-[#64748B] hover:text-[#172B4D]'
                 }`}
               >
                 {sev}
@@ -98,37 +98,39 @@ export const AdminAlertsPage: React.FC = () => {
           </div>
         </div>
 
-        <div className="max-h-96 overflow-y-auto divide-y divide-navy-800/80">
+        <div className="max-h-96 divide-y divide-[#E2E8F0] overflow-y-auto">
           {filtered.map((alert) => {
             const sevColor =
               alert.severity === 'CRITICAL'
-                ? 'text-telemetry-red'
+                ? 'text-[#DC2626]'
                 : alert.severity === 'WARNING'
-                ? 'text-telemetry-yellow'
-                : 'text-telemetry-cyan';
+                ? 'text-[#D97706]'
+                : 'text-[#2563EB]';
 
             return (
               <div
                 key={alert.id}
-                className="flex flex-wrap items-center justify-between gap-3 py-2.5 text-xs"
+                className="flex flex-wrap items-center justify-between gap-3 py-3 text-xs"
               >
                 <div className="space-y-0.5">
                   <div className="flex items-center gap-2">
                     <span className={`font-mono text-[11px] font-bold ${sevColor}`}>
                       [{alert.severity}]
                     </span>
-                    <span className="font-mono text-[11px] text-slate-400">{alert.source}</span>
-                    <span className="text-[11px] text-slate-500">
+                    <span className="font-mono text-[11px] font-semibold text-[#64748B]">
+                      {alert.source}
+                    </span>
+                    <span className="text-[11px] text-[#64748B]">
                       {new Date(alert.timestamp).toLocaleTimeString()}
                     </span>
                   </div>
-                  <p className={alert.resolved ? 'text-slate-500 line-through' : 'text-slate-200'}>
+                  <p className={alert.resolved ? 'text-[#64748B] line-through' : 'text-[#172B4D]'}>
                     {alert.message}
                   </p>
                 </div>
 
                 {alert.resolved ? (
-                  <span className="inline-flex items-center gap-1 font-mono text-[11px] text-telemetry-green">
+                  <span className="inline-flex items-center gap-1 font-mono text-[11px] font-bold text-[#16A34A]">
                     <CheckCircle2 className="h-3.5 w-3.5" />
                     RESOLVED
                   </span>
@@ -137,7 +139,7 @@ export const AdminAlertsPage: React.FC = () => {
                     type="button"
                     disabled={!perms.canResolveAlerts}
                     onClick={() => resolveAlert(alert.id)}
-                    className="rounded-lg border border-navy-700 bg-navy-800 px-2.5 py-1 text-[11px] font-medium text-slate-200 hover:border-telemetry-green hover:text-telemetry-green disabled:opacity-45"
+                    className="rounded-lg border border-[#E2E8F0] bg-[#F4F7FB] px-3 py-1 text-[11px] font-semibold text-[#172B4D] hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-700 disabled:opacity-45"
                   >
                     Resolve
                   </button>

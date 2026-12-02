@@ -32,7 +32,6 @@ export const AdminLayout: React.FC = () => {
 
   const unresolvedCount = alerts.filter((a) => !a.resolved && a.severity !== 'INFO').length;
 
-  // Keep simulation advancing in real time while the user monitors or operates /admin/* views
   useEffect(() => {
     if (runState !== 'RUNNING') return;
     const timer = window.setInterval(() => {
@@ -42,11 +41,11 @@ export const AdminLayout: React.FC = () => {
   }, [runState, stepSimulation]);
 
   return (
-    <div className="flex flex-1 overflow-hidden bg-navy-950">
-      <aside className="flex w-60 shrink-0 flex-col justify-between border-r border-navy-800 bg-navy-900/95 p-3">
+    <div className="flex flex-1 overflow-hidden bg-[#F4F7FB]">
+      <aside className="flex w-64 shrink-0 flex-col justify-between border-r border-[#E2E8F0] bg-[#FFFFFF] p-3.5">
         <div>
-          <p className="mb-2 px-2.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-            Operations Console
+          <p className="mb-2.5 px-3 font-mono text-[10px] font-bold uppercase tracking-wider text-[#64748B]">
+            Warehouse Operations
           </p>
           <nav className="space-y-1">
             {ADMIN_LINKS.map((item) => {
@@ -56,10 +55,10 @@ export const AdminLayout: React.FC = () => {
                   key={item.to}
                   to={item.to}
                   className={({ isActive }) =>
-                    `flex items-center justify-between rounded-lg px-2.5 py-2 text-xs font-medium transition ${
+                    `flex items-center justify-between rounded-xl px-3 py-2.5 text-xs font-semibold transition ${
                       isActive
-                        ? 'bg-aws-orange/15 text-aws-orange ring-1 ring-aws-orange/40'
-                        : 'text-slate-300 hover:bg-navy-800 hover:text-white'
+                        ? 'bg-blue-50 text-[#2563EB] ring-1 ring-blue-200'
+                        : 'text-[#64748B] hover:bg-[#F4F7FB] hover:text-[#172B4D]'
                     }`
                   }
                 >
@@ -68,7 +67,7 @@ export const AdminLayout: React.FC = () => {
                     {item.label}
                   </span>
                   {item.to === '/admin/alerts' && unresolvedCount > 0 && (
-                    <span className="rounded-full bg-telemetry-red/20 px-1.5 py-0.5 font-mono text-[10px] font-bold text-telemetry-red">
+                    <span className="rounded-full bg-red-100 px-2 py-0.5 font-mono text-[10px] font-bold text-[#DC2626]">
                       {unresolvedCount}
                     </span>
                   )}
@@ -78,13 +77,13 @@ export const AdminLayout: React.FC = () => {
           </nav>
         </div>
 
-        <div className="rounded-xl border border-navy-800 bg-navy-950/70 p-3">
-          <div className="flex items-center gap-2 text-xs font-semibold text-white">
-            <ShieldCheck className="h-4 w-4 text-telemetry-cyan" />
+        <div className="rounded-xl border border-[#E2E8F0] bg-[#F4F7FB] p-3.5">
+          <div className="flex items-center gap-2 text-xs font-bold text-[#172B4D]">
+            <ShieldCheck className="h-4 w-4 text-[#2563EB]" />
             <span>{userSession.username}</span>
           </div>
-          <p className="mt-1 font-mono text-[10px] text-slate-400">
-            ROLE: <span className="text-aws-orange">{userSession.role}</span> · {userSession.authProvider}
+          <p className="mt-1 font-mono text-[10px] text-[#64748B]">
+            ROLE: <span className="font-bold text-[#2563EB]">{userSession.role}</span> · {userSession.authProvider}
           </p>
         </div>
       </aside>

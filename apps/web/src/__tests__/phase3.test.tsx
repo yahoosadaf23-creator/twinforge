@@ -7,29 +7,51 @@ import { AdminMachinesPage } from '../admin/AdminMachinesPage';
 import { AdminAlertsPage } from '../admin/AdminAlertsPage';
 import { AdminLoginPage } from '../admin/AdminLoginPage';
 import { AdminInventoryPage } from '../admin/AdminInventoryPage';
+import { UserLoginPage } from '../pages/UserLoginPage';
+import { RoleGuard } from '../components/RoleGuard';
 
-describe('TwinForge Phase 3 Admin Panel & RBAC', () => {
+describe('TwinForge Phase 3 Admin Panel, Dual Login & RBAC', () => {
   beforeEach(() => {
     useFactoryStore.getState().resetSimulation();
     useFactoryStore.getState().loginUser('admin', 'ADMIN');
   });
 
-  it('enforces role-based permissions when switching to VIEWER vs ADMIN', () => {
+  it('provides separate User (/login) and Admin (/admin/login) portals with role enforcement', () => {
     render(
       <MemoryRouter>
-        <AdminLoginPage />
+        <UserLoginPage />
       </MemoryRouter>
     );
 
     fireEvent.click(screen.getByRole('button', { name: /use viewer/i }));
     expect(useFactoryStore.getState().userSession.role).toBe('VIEWER');
 
+    // Viewer cannot control machines
     render(
       <MemoryRouter>
         <AdminMachinesPage />
       </MemoryRouter>
     );
     expect(screen.getByRole('button', { name: /stop conveyor/i })).toBeDisabled();
+
+    // Viewer is blocked by Admin RoleGuard
+    render(
+      <MemoryRouter>
+        <RoleGuard allowedRoles={['ADMIN']} redirectTo="/admin/login">
+          <div>Secret Admin Content</div>
+        </RoleGuard>
+      </MemoryRouter>
+    );
+    expect(screen.getByText('Restricted Access')).toBeInTheDocument();
+
+    // Admin portal accepts Admin credentials
+    render(
+      <MemoryRouter>
+        <AdminLoginPage />
+      </MemoryRouter>
+    );
+    fireEvent.click(screen.getByRole('button', { name: /use admin/i }));
+    expect(useFactoryStore.getState().userSession.role).toBe('ADMIN');
   });
 
   it('injects and clears faults on AdminAlertsPage and updates machine states', () => {

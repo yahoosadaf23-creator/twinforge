@@ -29,38 +29,33 @@ The platform models an automated colour-sorting warehouse in which coloured boxe
 ```text
 twinforge/
 ├── apps/
-│   ├── web/                        # Vite + React + TypeScript frontend
+│   ├── web/                        # Vite + React + TypeScript frontend (Light WMS UI + R3F)
 │   │   ├── public/
 │   │   │   └── models/             # GLB/GLTF 3D assets (optional / S3-mirrored)
 │   │   └── src/
-│   │       ├── admin/              # Admin layouts, RBAC guards, control forms
-│   │       ├── components/         # Shared UI: HUD, Toolbar, Inspector, Nav
-│   │       ├── dashboards/         # KPI cards, Recharts analytics widgets
+│   │       ├── admin/              # Admin layouts, RBAC permissions, management pages
+│   │       ├── components/         # TopNavBar, KPI cards, SceneControlSidebar, RoleGuard, AuthPortalCard
+│   │       ├── dashboards/         # AdminDashboardPage, Recharts AdminAnalyticsPage
 │   │       ├── factory/            # R3F 3D scene, warehouse, machines, truck, cameras
-│   │       ├── hooks/              # Simulation loop hook, camera & selection hooks
-│   │       ├── pages/              # Route pages (/factory, /admin/*)
-│   │       ├── services/           # Adapter interface, LocalAdapter, AwsAdapter
-│   │       ├── store/              # Zustand central state & simulation slices
-│   │       └── types/              # Web-specific UI & camera types
+│   │       ├── pages/              # FactoryPage (/factory) & UserLoginPage (/login)
+│   │       ├── services/           # Adapter interface, LocalAdapter, RemoteSimulatorClient
+│   │       └── store/              # Zustand central state & simulation actions
 │   └── simulator/                  # Node.js + TypeScript headless simulator & MQTT bridge
 │       └── src/
-│           ├── devices/            # Conveyor, Scanner, Loader, Truck device models
-│           ├── engine/             # Deterministic simulation tick & lifecycle manager
-│           ├── mqtt/               # AWS IoT Core MQTT client & Device Shadow sync
-│           ├── pathfinding/        # Grid map, obstacles, A* pathfinder
-│           └── telemetry/          # Batched & event-driven telemetry publisher
+│           ├── mqtt/               # MqttBridge & AWS IoT Core style DeviceShadowManager
+│           ├── telemetry/          # Interval (1 Hz) & event-driven TelemetryPublisher
+│           └── server.ts           # HTTP REST + WebSocket (/ws) service on port 4000
 ├── packages/
-│   └── shared-types/               # Shared TypeScript contracts (Box, Machine, Truck, Alerts)
+│   ├── shared-types/               # Shared TypeScript contracts (Box, Machine, Truck, Shadows)
+│   └── sim-engine/                 # Shared deterministic simulation, A* & device controllers
 ├── infrastructure/
-│   ├── cdk/                        # AWS CDK (TypeScript) stacks
+│   ├── cdk/                        # AWS CDK (TypeScript) stacks (Phase 5–6)
 │   ├── iot-core/                   # Thing types, policies, IoT Rules definitions
 │   ├── lambda/                     # Command handler, telemetry ingest, TwinMaker connector
 │   ├── sitewise/                   # Asset models & hierarchy templates
 │   └── twinmaker/                  # Workspace, entities, components, scene.json
 ├── tests/
-│   ├── unit/                       # Vitest unit tests (pathfinding, lifecycle, store)
-│   ├── integration/                # React Testing Library & adapter tests
-│   └── e2e/                        # Playwright browser end-to-end validation
+│   └── README.md                   # Unit/UI tests in workspace __tests__ & Phase 7 E2E plan
 ├── docs/
 │   ├── ARCHITECTURE.md
 │   └── IMPLEMENTATION_PLAN.md

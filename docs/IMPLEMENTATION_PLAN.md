@@ -2,15 +2,16 @@
 
 ## Phase Breakdown Overview
 
-| Phase | Scope | Key Deliverables |
-| --- | --- | --- |
-| **Phase 1 (Current)** | React App, Industrial Theme, Interactive 3D Factory & Local Simulated Data | Monorepo scaffold, `shared-types`, Vite + React + R3F warehouse scene (all 10 factory components), camera modes (Orbit, Top, Isometric, Follow Truck), simulation toolbar (Start/Pause/Resume/Reset/Speed/Generate Box), clickable 3D object inspector, React Router shell, local deterministic simulation loop |
-| **Phase 2** | Complete Box Sorting & Autonomous Truck Engine | Full `ColorDetector` (RGB noise, confidence, rescan, reject), automated loading mechanism cycle, `A*` grid pathfinding, obstacle injection & replanning, multi-box pickup/delivery, battery drain & auto-charging, manual truck steering/destination mode |
-| **Phase 3** | Full Admin Panel & Machine Controls | `/admin/login` (mock RBAC: Admin, Operator, Viewer), `/admin/dashboard`, `/admin/machines`, `/admin/truck`, `/admin/inventory`, `/admin/alerts` (fault simulation & resolution), `/admin/analytics` (Recharts), `/admin/settings` |
-| **Phase 4** | Backend Simulator Service & MQTT Interface | `apps/simulator` headless Node.js/TypeScript engine, MQTT pub/sub client, Device Shadow desired/reported reconciliation, REST/WebSocket bridge for frontend |
-| **Phase 5** | AWS IoT Core, SiteWise & TwinMaker Integration | AWS CDK TypeScript stacks, IoT Core Things/Policies/Rules, Lambda handlers, SiteWise asset models & telemetry ingestion, TwinMaker `TwinForge` workspace, entities, relationships, S3 3D assets, `AwsAdapter` |
-| **Phase 6** | Cognito Auth, DynamoDB Persistence & CloudWatch | Cognito User Pool & groups, DynamoDB tables (Boxes, Inventory, Deliveries, AuditLogs), CloudWatch dashboards/alarms, Amplify hosting config |
-| **Phase 7** | Testing, Optimization & Deployment | Vitest unit/integration suite, Playwright E2E scenarios (all 15 validation checks), bundle & WebGL draw-call optimization, production deployment (with user approval) |
+| Phase | Status | Scope | Key Deliverables |
+| --- | --- | --- | --- |
+| **Phase 1** | Complete | React App, Interactive 3D Factory & Local Simulated Data | Monorepo scaffold, `shared-types`, Vite + React + R3F warehouse scene (all 10 factory components), camera modes (Orbit, Top, Isometric, Follow Truck), simulation dock, clickable 3D object inspector, React Router shell, local deterministic simulation loop |
+| **Phase 2** | Complete | Complete Box Sorting & Autonomous Truck Engine | Full `ColorDetector` (RGB noise, confidence, rescan, reject), automated loading mechanism cycle, `A*` grid pathfinding, obstacle injection & replanning, multi-box pickup/delivery, battery drain & auto-charging, manual truck mode |
+| **Phase 3** | Complete | Full Admin Panel, Dual Login & Machine Controls | Separate `/login` (Operator/Viewer) & `/admin/login` (Admin) portals with `RoleGuard`, `/admin/dashboard`, `/admin/machines`, `/admin/truck`, `/admin/inventory`, `/admin/alerts`, `/admin/analytics` (Recharts), `/admin/settings` |
+| **Phase 4** | Complete | Backend Simulator Service & MQTT Interface | Shared `packages/sim-engine`, `apps/simulator` headless Node.js/TypeScript engine, MQTT pub/sub bridge, Device Shadow desired/reported reconciliation, REST/WebSocket bridge for frontend |
+| **UI Redesign** | Complete | Light Commercial WMS & 3D Daylight Overhaul | `#F4F7FB` / `#FFFFFF` / `#2563EB` / `#F59E0B` theme, KPI cards, collapsible `SceneControlSidebar`, light concrete & off-white warehouse, metallic conveyors, high-contrast AGV truck |
+| **Phase 5** | Planned | AWS IoT Core, SiteWise & TwinMaker Integration | AWS CDK TypeScript stacks, IoT Core Things/Policies/Rules, Lambda handlers, SiteWise asset models & telemetry ingestion, TwinMaker `TwinForge` workspace, entities, relationships, S3 3D assets, `AwsAdapter` |
+| **Phase 6** | Planned | Cognito Auth, DynamoDB Persistence & CloudWatch | Cognito User Pool & groups, DynamoDB tables (Boxes, Inventory, Deliveries, AuditLogs), CloudWatch dashboards/alarms, Amplify hosting config |
+| **Phase 7** | Planned | Testing, Optimization & Deployment | Full Playwright E2E scenarios (all 15 validation checks), bundle code-splitting & WebGL optimization, production deployment (with user approval) |
 
 ---
 

@@ -75,3 +75,4 @@ npm run build
 
 - [System Architecture](docs/ARCHITECTURE.md)
 - [Implementation Plan](docs/IMPLEMENTATION_PLAN.md)
+- [AWS Integration Guide (Team — Phase 5)](docs/AWS_INTEGRATION_GUIDE.md)

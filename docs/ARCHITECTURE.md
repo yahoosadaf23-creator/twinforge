@@ -8,16 +8,15 @@ The platform models an automated colour-sorting warehouse in which coloured boxe
 
 ### Core Architectural Principles
 
-1. **Simulation vs. Digital Twin Separation**:
-   - **React Three Fiber (R3F)** and the **TwinForge Simulation Engine** drive 60 FPS interactive 3D rendering, physics/kinematics, pathfinding, and machine state transitions.
-   - **AWS IoT TwinMaker** acts as the cloud **Digital Twin** layer—maintaining the entity-component graph, relationships, 3D scene assets (S3), time-series telemetry bindings (IoT SiteWise), and shadow-backed state synchronization. TwinMaker never drives frame-by-frame animation.
-2. **Adapter Pattern (Local Mock Mode vs. AWS-Connected Mode)**:
-   - A strict `FactoryDataAdapter` interface decouples the React frontend from the data source.
-   - **Local Mode (`local`)**: Runs the deterministic simulation engine directly in-browser/local simulator with an in-memory/localStorage state store. No AWS credentials required; clearly badged in the UI as `LOCAL SIMULATION`.
-   - **AWS Mode (`aws`)**: Communicates with Amazon API Gateway, Cognito, and WebSocket/MQTT endpoints—never exposing AWS IAM secret keys in the browser.
+1. **Visual Layer vs. AWS Automation & Digital Twin Separation**:
+   - **React + Three.js (`React Three Fiber`)** is strictly the 3D visual and operator UI layer—rendering smooth 60 FPS animations, camera navigation, and KPI dashboards from live AWS state.
+   - **AWS Cloud & AWS IoT Services** act as the automation, decision-making, and digital twin layer: **AWS IoT Core** (MQTT + Device Shadows), **AWS Lambda** (colour detection, batch formation, route & energy calculations), **Amazon EventBridge** + **AWS Step Functions** (event-driven workflow orchestration), **Amazon DynamoDB** (state/history/config), **AWS IoT SiteWise** (sensor time-series), and **AWS IoT TwinMaker** (3D digital twin entity/component graph).
+2. **No Fake Local Bypass (Phase 5+ Mandatory Policy)**:
+   - Phases 1–4 included `LocalFactoryAdapter`, `LOCAL_IN_MEMORY_BUS`, and `MOCK_USERS` strictly as temporary scaffolding during initial UI build-out.
+   - Starting in **Phase 5**, all fake local demos, offline mock decision loops, and hardcoded login bypasses are **removed**. The frontend must connect exclusively through `AwsAdapter` → **Amazon API Gateway** (authenticated via **Amazon Cognito**), and all factory work must execute through real AWS Cloud & IoT services.
 3. **Zero Credentials in Frontend**:
-   - All privileged AWS SDK calls (`IoTDataPlaneClient`, `IoTSiteWiseClient`, `IoTTwinMakerClient`, `DynamoDBDocumentClient`) reside exclusively inside `apps/simulator` or `infrastructure/lambda`.
-   - Frontend authentication uses mock RBAC users during early phases and **Amazon Cognito** JWT tokens in Phase 6.
+   - All privileged AWS SDK calls (`IoTDataPlaneClient`, `IoTSiteWiseClient`, `IoTTwinMakerClient`, `DynamoDBDocumentClient`, `SFNClient`, `EventBridgeClient`) reside exclusively inside `infrastructure/lambda` or backend services—never in the browser bundle.
+   - Frontend authentication uses **Amazon Cognito** JWT tokens (removing all mock RBAC users in Phase 5).
 4. **Deterministic, Event-Driven Telemetry**:
    - A seeded PRNG (Mulberry32) makes box generation, sensor confidence noise, and fault experiments reproducible.
    - Telemetry is published on **state transitions** and **configurable intervals** (e.g., 1 Hz – 0.5 Hz), never on every `requestAnimationFrame` tick.
@@ -70,42 +69,46 @@ twinforge/
 
 ```mermaid
 flowchart LR
-    subgraph Browser["Frontend (apps/web - React + R3F)"]
+    subgraph Browser["Frontend Visual Layer (apps/web - React + Three.js)"]
         UI["Simulation Toolbar / Admin UI"]
         Store["Zustand Central Store"]
         R3F["React Three Fiber 3D Scene"]
-        Adapter["FactoryDataAdapter\n(LocalAdapter | AwsAdapter)"]
+        Adapter["AwsAdapter (No Local Bypass)"]
         UI --> Store
         Store --> R3F
         Store <--> Adapter
     end
 
-    subgraph LocalOrNode["Simulation Engine (Browser in Phase 1-3 / Node.js apps/simulator in Phase 4+)"]
-        Engine["Deterministic Sim Engine\n(BoxGen, Conveyor, Scanner, A* Truck)"]
-        ShadowLocal["Local Device State"]
+    subgraph FactoryEdge["Factory Edge / IoT Devices (apps/simulator via X.509 TLS)"]
+        Engine["Physical / Simulated Actuators\n(Conveyor, RGB Scanner, Loader, AGV)"]
+        ShadowLocal["Device Shadow Sync Client"]
         Engine <--> ShadowLocal
     end
 
-    subgraph AWS["AWS Cloud Architecture (Phase 5-6)"]
+    subgraph AWS["AWS Cloud Automation & Digital Twin Layer"]
         Cognito["Amazon Cognito\n(Auth & RBAC)"]
         APIGW["Amazon API Gateway\n(REST + WebSocket)"]
-        Lambda["AWS Lambda\n(Commands & Telemetry Ingest)"]
+        Lambda["AWS Lambda\n(Colour, Batch, Route & Energy Logic)"]
+        EB["Amazon EventBridge\n(Factory Event Bus)"]
+        SFN["AWS Step Functions\n(Sorting & Delivery Workflows)"]
         IoTCore["AWS IoT Core\n(MQTT Broker + Device Shadows)"]
-        SiteWise["AWS IoT SiteWise\n(Asset Models & Time-Series)"]
-        TwinMaker["AWS IoT TwinMaker\n(Workspace: TwinForge + 3D Scene)"]
-        DDB["Amazon DynamoDB\n(Boxes, Inventory, History, Logs)"]
+        SiteWise["AWS IoT SiteWise\n(Industrial Sensor Time-Series)"]
+        TwinMaker["AWS IoT TwinMaker\n(Workspace: TwinForge + 3D Twin)"]
+        DDB["Amazon DynamoDB\n(Boxes, Batches, Trucks, Configs)"]
         S3["Amazon S3\n(GLB Models & Scene Assets)"]
         CW["Amazon CloudWatch\n(Logs, Metrics, Alarms)"]
     end
 
-    Adapter -- "Local Mode" --> Engine
-    Adapter -- "AWS Mode (HTTPS + JWT)" --> APIGW
+    Adapter -- "HTTPS + WebSocket (Cognito JWT)" --> APIGW
     UI -. "Auth" .-> Cognito
     APIGW --> Lambda
     Lambda <--> IoTCore
-    Lambda --> DDB
-    IoTCore <-- "MQTT TLS + Shadows" --> Engine
+    Lambda <--> DDB
+    IoTCore <-- "MQTT TLS + Shadows" --> ShadowLocal
     IoTCore -- "IoT Rule" --> Lambda
+    IoTCore -- "IoT Rule" --> EB
+    EB --> SFN
+    SFN --> Lambda
     Lambda --> SiteWise
     SiteWise --> TwinMaker
     DDB --> TwinMaker
@@ -185,5 +188,5 @@ CREATED ──► ON_CONVEYOR ──► SCANNED ──► WAITING_FOR_TRUCK ─�
 | **60 FPS Rendering vs. React Re-renders** | Updating React state on every frame causes severe frame drops. | Use `useFrame` with mutable refs/Zustand transient subscriptions for 3D transforms; batch UI HUD state updates at controlled intervals (~10 Hz for HUD, 1 Hz for AWS telemetry). |
 | **3D Asset Availability & Licensing** | External GLB downloads may fail offline or have incompatible scale/license. | Build clean procedural industrial 3D assemblies in R3F (modular PBR meshes with metallic/roughness materials) so the factory works 100% offline, while supporting optional GLB loading via `public/models/` or S3. |
 | **A* Deadlocks / Dynamic Obstacles** | Blocked aisles could trap the truck or cause infinite recalculation. | Represent warehouse floor as a deterministic `2m` occupancy grid; trigger A* replanning on obstacle toggle and emit a `BLOCKED_PATH` alert if no path exists. |
-| **AWS Cost & Credential Exposure** | Accidental cloud deployment or leaked keys in Vite bundle. | Keep `VITE_*` strictly free of IAM secrets; gate all CDK deployments behind explicit user approval; keep Local Mock Mode as default. |
+| **AWS Cost & Credential Exposure** | Accidental cloud deployment or leaked keys in Vite bundle. | Keep `VITE_*` strictly free of IAM secrets; gate all CDK deployments behind explicit approval; use Cognito JWTs and least-privilege IAM roles only. |
 | **AWS IoT App Kit / TwinMaker React Compatibility** | `@iot-app-kit/scene-composer` has legacy React/Three peer constraints. | Isolate TwinMaker data integration behind `AwsAdapter` + REST/AppKit wrapper in Phase 5 rather than coupling the core R3F scene to `@iot-app-kit`. |

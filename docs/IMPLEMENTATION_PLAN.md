@@ -1,17 +1,42 @@
 # TwinForge — Detailed Implementation Plan
 
+> [!IMPORTANT]
+> **Planning Mandate (Updated):** Starting in **Phase 5 (Next Phase)**, **no fake local demos, mock mode fallbacks, or hardcoded bypasses are allowed without AWS**. Every factory decision, workflow, telemetry stream, and authentication check must execute through real **AWS Cloud and AWS IoT services**. React + Three.js remains strictly the 3D visualization and operator UI layer.
+> See the team guide: [AWS Integration Guide](AWS_INTEGRATION_GUIDE.md).
+
 ## Phase Breakdown Overview
 
 | Phase | Status | Scope | Key Deliverables |
 | --- | --- | --- | --- |
-| **Phase 1** | Complete | React App, Interactive 3D Factory & Local Simulated Data | Monorepo scaffold, `shared-types`, Vite + React + R3F warehouse scene (all 10 factory components), camera modes (Orbit, Top, Isometric, Follow Truck), simulation dock, clickable 3D object inspector, React Router shell, local deterministic simulation loop |
+| **Phase 1** | Complete | React App, Interactive 3D Factory & Local Simulated Data | Monorepo scaffold, `shared-types`, Vite + React + R3F warehouse scene (all 10 factory components), camera modes (Orbit, Top, Isometric, Follow Truck), simulation dock, clickable 3D object inspector, React Router shell, initial local simulation loop |
 | **Phase 2** | Complete | Complete Box Sorting & Autonomous Truck Engine | Full `ColorDetector` (RGB noise, confidence, rescan, reject), automated loading mechanism cycle, `A*` grid pathfinding, obstacle injection & replanning, multi-box pickup/delivery, battery drain & auto-charging, manual truck mode |
 | **Phase 3** | Complete | Full Admin Panel, Dual Login & Machine Controls | Separate `/login` (Operator/Viewer) & `/admin/login` (Admin) portals with `RoleGuard`, `/admin/dashboard`, `/admin/machines`, `/admin/truck`, `/admin/inventory`, `/admin/alerts`, `/admin/analytics` (Recharts), `/admin/settings` |
 | **Phase 4** | Complete | Backend Simulator Service & MQTT Interface | Shared `packages/sim-engine`, `apps/simulator` headless Node.js/TypeScript engine, MQTT pub/sub bridge, Device Shadow desired/reported reconciliation, REST/WebSocket bridge for frontend |
 | **UI Redesign** | Complete | Light Commercial WMS & 3D Daylight Overhaul | `#F4F7FB` / `#FFFFFF` / `#2563EB` / `#F59E0B` theme, KPI cards, collapsible `SceneControlSidebar`, light concrete & off-white warehouse, metallic conveyors, high-contrast AGV truck |
-| **Phase 5** | Planned | AWS IoT Core, SiteWise & TwinMaker Integration | AWS CDK TypeScript stacks, IoT Core Things/Policies/Rules, Lambda handlers, SiteWise asset models & telemetry ingestion, TwinMaker `TwinForge` workspace, entities, relationships, S3 3D assets, `AwsAdapter` |
-| **Phase 6** | Planned | Cognito Auth, DynamoDB Persistence & CloudWatch | Cognito User Pool & groups, DynamoDB tables (Boxes, Inventory, Deliveries, AuditLogs), CloudWatch dashboards/alarms, Amplify hosting config |
-| **Phase 7** | Planned | Testing, Optimization & Deployment | Full Playwright E2E scenarios (all 15 validation checks), bundle code-splitting & WebGL optimization, production deployment (with user approval) |
+| **Phase 5** | **Next (In Queue)** | **Remove Fake Local Demos & Full AWS Cloud/IoT Integration** | **Step 1:** Remove `LocalFactoryAdapter` (`LOCAL_MOCK`), `MOCK_USERS` bypass, `LOCAL_IN_MEMORY_BUS`, and local browser-only decision execution. **Step 2:** Deploy AWS CDK stacks for **AWS IoT Core** (X.509 Things, Shadows, Rules), **AWS Lambda** (colour detection, batch formation, route & energy calculations), **Amazon EventBridge**, **AWS Step Functions** (sorting & delivery workflows), **Amazon DynamoDB**, **AWS IoT SiteWise**, **AWS IoT TwinMaker**, **Amazon API Gateway** (REST + WebSocket), and **AwsAdapter** |
+| **Phase 6** | Planned | Cognito Auth, Security Hardening & CloudWatch Observability | **Amazon Cognito** User Pool & RBAC groups (`ADMIN`, `OPERATOR`, `VIEWER`) replacing all local auth, API Gateway Cognito authorizers, CloudWatch dashboards & alarms, S3 + CloudFront/Amplify hosting |
+| **Phase 7** | Planned | End-to-End AWS Testing, Optimization & Production Cutover | Full Playwright E2E scenarios verified against live AWS services (zero local fallback), WebGL & bundle optimization, production deployment |
+
+---
+
+## Phase 5 — Mandatory First Tasks (Remove Fake Demos + Wire Real AWS)
+
+### Task 5.0: Remove All Fake Local Demos & Hardcoded Bypasses (FIRST STEP)
+- Remove `LocalFactoryAdapter` / `LOCAL_MOCK` mode from `apps/web/src/services/factoryAdapter.ts` and `useFactoryStore.ts` so the UI never simulates factory decisions offline without AWS.
+- Remove `MOCK_USERS` hardcoded credentials from `apps/web/src/admin/rbac.ts`; require real **Amazon Cognito** JWT authentication (fail closed when unauthenticated).
+- Remove `LOCAL_IN_MEMORY_BUS` fallback in `apps/simulator/src/mqtt/mqttBridge.ts`; require real **AWS IoT Core** TLS MQTT broker connection (`IoT Endpoint + X.509 device certs`).
+- Block simulation/control actions with a clear connection banner if AWS API Gateway / IoT Core is unreachable instead of silently falling back to fake local state.
+
+### Task 5.1: AWS Backend & Workflow Automation (`infrastructure/`)
+- **AWS IoT Core**: Provision Things (`conveyor-01`, `scanner-01`, `loader-01`, `agv-titan-01`, `charging-bay-01`), IoT Policies, Device Shadows, and IoT Rules routing telemetry/events to Lambda & EventBridge.
+- **AWS Lambda**: Implement functions for RGB colour classification/validation, batch grouping (`RED`/`BLUE`/`GREEN`/`YELLOW`), A\* route & energy consumption calculation, command authorization/shadow updates, and SiteWise/DynamoDB ingestion.
+- **Amazon EventBridge**: Route factory events (`BoxScanned`, `BatchReady`, `LowBattery`, `ObstacleDetected`, `MachineFault`) to trigger automated workflows.
+- **AWS Step Functions**: Orchestrate the end-to-end **Sorting → Batching → Truck Dispatch → Delivery / Failure Recovery** state machines.
+- **Amazon DynamoDB**: Store boxes, batches, delivery missions, truck state, machine configs, and audit logs.
+- **AWS IoT SiteWise & AWS IoT TwinMaker**: Stream industrial sensor metrics to SiteWise asset properties and bind TwinMaker entities (`TwinForge` workspace + S3 3D assets) to live cloud state.
+- **Amazon API Gateway**: Expose REST + WebSocket APIs for the React frontend (`AwsAdapter`), with zero AWS credentials stored in the browser.
+
+> Full step-by-step instructions for the team are documented in [AWS Integration Guide](AWS_INTEGRATION_GUIDE.md).
 
 ---
 

@@ -1,7 +1,32 @@
+import { EventEmitter } from 'node:events';
+import type { MqttClient } from 'mqtt';
 import { afterEach, describe, expect, it } from 'vitest';
+import { MqttBridge } from '../mqtt/mqttBridge';
 import { TwinForgeSimulatorService } from '../server';
 
-describe('TwinForge Backend Simulator & MQTT Device Shadows', () => {
+class MockIotMqttClient extends EventEmitter {
+  published: Array<{ topic: string; payload: Record<string, unknown> }> = [];
+  subscribedTopics: string[] = [];
+
+  publish(topic: string, message: string | Buffer): this {
+    this.published.push({
+      topic,
+      payload: JSON.parse(message.toString('utf-8')) as Record<string, unknown>,
+    });
+    return this;
+  }
+
+  subscribe(topic: string): this {
+    this.subscribedTopics.push(topic);
+    return this;
+  }
+
+  end(): this {
+    return this;
+  }
+}
+
+describe('TwinForge Edge Simulator & AWS IoT Core MQTT Bridge', () => {
   let service: TwinForgeSimulatorService | null = null;
 
   afterEach(async () => {
@@ -11,50 +36,40 @@ describe('TwinForge Backend Simulator & MQTT Device Shadows', () => {
     }
   });
 
-  it('starts HTTP/WS service, executes commands, and reconciles Device Shadows', async () => {
-    service = new TwinForgeSimulatorService({ port: 0, telemetryIntervalMs: 100 });
-    const port = await service.start();
-    const baseUrl = `http://127.0.0.1:${port}`;
+  it('rejects startup without AWS IoT Core or external broker configuration (no local bypass)', () => {
+    expect(() => new MqttBridge()).toThrow(/AWS IoT Core TLS configuration required/i);
+  });
 
-    const healthRes = await fetch(`${baseUrl}/health`);
-    expect(healthRes.status).toBe(200);
-    const health = (await healthRes.json()) as { ok: boolean; mqttMode: string };
-    expect(health.ok).toBe(true);
-    expect(health.mqttMode).toBe('LOCAL_IN_MEMORY_BUS');
-
-    // Update desired shadow state for conveyor speed
-    const shadowRes = await fetch(`${baseUrl}/api/v1/shadows/conveyor-main/desired`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ speedMetersPerSec: 3.6 }),
-    });
-    expect(shadowRes.status).toBe(200);
-    const shadowData = (await shadowRes.json()) as {
-      ok: boolean;
-      shadow: { desired: { speedMetersPerSec: number }; reported: { speedMetersPerSec: number } };
-    };
-    expect(shadowData.shadow.desired.speedMetersPerSec).toBe(3.6);
-    expect(shadowData.shadow.reported.speedMetersPerSec).toBe(3.6);
-
-    // Trigger simulation start + box generation via REST command
-    await fetch(`${baseUrl}/api/v1/commands`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ type: 'SIM_START' }),
-    });
-    await fetch(`${baseUrl}/api/v1/commands`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ type: 'BOX_GENERATE', color: 'GREEN' }),
+  it('executes commands, reconciles Device Shadows, and publishes to AWS IoT Core topics', () => {
+    const mockClient = new MockIotMqttClient();
+    service = new TwinForgeSimulatorService({
+      telemetryIntervalMs: 10,
+      mqttOptions: { clientFactory: () => mockClient as unknown as MqttClient },
     });
 
-    const snapRes = await fetch(`${baseUrl}/api/v1/snapshot`);
-    const snapJson = (await snapRes.json()) as {
-      snapshot: { runState: string; metrics: { totalGenerated: number } };
-      mqttLogs: Array<{ topic: string }>;
-    };
-    expect(snapJson.snapshot.runState).toBe('RUNNING');
-    expect(snapJson.snapshot.metrics.totalGenerated).toBeGreaterThanOrEqual(1);
-    expect(snapJson.mqttLogs.some((l) => l.topic.includes('shadow'))).toBe(true);
+    expect(service.mqtt.mode).toBe('AWS_IOT_CORE_TLS');
+    expect(mockClient.subscribedTopics).toContain('twinforge/commands/+');
+    expect(mockClient.subscribedTopics).toContain('$aws/things/+/shadow/update/delta');
+
+    // Simulate incoming AWS IoT Core Shadow Delta for conveyor speed
+    mockClient.emit(
+      'message',
+      '$aws/things/conveyor-main/shadow/update/delta',
+      Buffer.from(JSON.stringify({ state: { speedMetersPerSec: 3.6 } }))
+    );
+
+    const conveyorShadow = service.shadows.get('conveyor-main');
+    expect(conveyorShadow.desired.speedMetersPerSec).toBe(3.6);
+    expect(conveyorShadow.reported.speedMetersPerSec).toBe(3.6);
+
+    service.executeCommand({ type: 'SIM_START' });
+    service.executeCommand({ type: 'BOX_GENERATE', color: 'GREEN' });
+    service.telemetry.tick(Date.now() + 100);
+
+    const snap = service.engine.getSnapshot();
+    expect(snap.runState).toBe('RUNNING');
+    expect(snap.metrics.totalGenerated).toBeGreaterThanOrEqual(1);
+    expect(mockClient.published.some((p) => p.topic === 'twinforge/telemetry/conveyor')).toBe(true);
+    expect(mockClient.published.some((p) => p.topic === 'twinforge/telemetry/truck')).toBe(true);
   });
 });

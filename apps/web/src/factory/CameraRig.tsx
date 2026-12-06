@@ -51,23 +51,12 @@ export const CameraRig: React.FC = () => {
 
     if (cameraPreset === 'follow-truck') {
       const tPos = useFactoryStore.getState().truck.position;
-      const dx = tPos.x - prevTruckPosRef.current.x;
-      const dz = tPos.z - prevTruckPosRef.current.z;
-      prevTruckPosRef.current.set(tPos.x, tPos.y, tPos.z);
-
-      if (isTransitioningRef.current) {
-        const lerpAlpha = Math.min(1, delta * 5);
-        camera.position.lerp(desiredPosRef.current, lerpAlpha);
-        controls.target.lerp(desiredTargetRef.current, lerpAlpha);
-        if (camera.position.distanceTo(desiredPosRef.current) < 0.25) {
-          isTransitioningRef.current = false;
-        }
-      } else if (Math.abs(dx) > 0.0001 || Math.abs(dz) > 0.0001) {
-        camera.position.x += dx;
-        camera.position.z += dz;
-        controls.target.x += dx;
-        controls.target.z += dz;
-      }
+      const dt = Math.min(delta, 0.1);
+      const alpha = 1 - Math.exp(-6 * dt);
+      desiredTargetRef.current.set(tPos.x, 1.0, tPos.z);
+      desiredPosRef.current.set(tPos.x - 9, 10.5, tPos.z + 12);
+      camera.position.lerp(desiredPosRef.current, alpha);
+      controls.target.lerp(desiredTargetRef.current, alpha);
       controls.update();
       return;
     }

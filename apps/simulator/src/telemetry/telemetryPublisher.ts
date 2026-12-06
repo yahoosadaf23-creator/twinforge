@@ -7,14 +7,15 @@ import type { DeviceShadowManager, ShadowThingName } from '../mqtt/shadowStore';
  * Avoids flooding MQTT or AWS with per-frame animation messages.
  */
 export class TelemetryPublisher {
-  private lastIntervalPublishAtMs = 0;
+  private lastFactoryPublishAtMs = 0;
+  private lastAssetPublishAtMs = 0;
   private unsubscribeEngine: (() => void) | null = null;
 
   constructor(
     private readonly engine: FactorySimulationEngine,
     private readonly mqtt: MqttBridge,
     private readonly shadows: DeviceShadowManager,
-    private readonly intervalMs = 1000
+    private readonly intervalMs = 200
   ) {
     this.unsubscribeEngine = this.engine.onEvent((ev) => this.handleEngineEvent(ev));
   }
@@ -24,9 +25,8 @@ export class TelemetryPublisher {
       this.shadows.reconcileReported(this.engine.getSnapshot());
       for (const thing of Object.keys(this.shadows.getAll()) as ShadowThingName[]) {
         const doc = this.shadows.get(thing);
-        this.mqtt.publish(`$aws/things/${thing}/shadow/update/accepted`, {
-          state: { reported: doc.reported, desired: doc.desired },
-          version: doc.version,
+        this.mqtt.publish(`$aws/things/${thing}/shadow/update`, {
+          state: { reported: doc.reported },
         });
       }
       return;
@@ -40,42 +40,60 @@ export class TelemetryPublisher {
   }
 
   tick(nowMs = Date.now()): boolean {
-    if (nowMs - this.lastIntervalPublishAtMs < this.intervalMs) {
+    const snap = this.engine.getSnapshot();
+    const effectiveInterval = snap.runState === 'RUNNING' ? this.intervalMs : Math.max(this.intervalMs, 2000);
+    if (nowMs - this.lastFactoryPublishAtMs < effectiveInterval) {
       return false;
     }
-    this.lastIntervalPublishAtMs = nowMs;
-
-    const snap = this.engine.getSnapshot();
+    this.lastFactoryPublishAtMs = nowMs;
     this.shadows.reconcileReported(snap);
 
-    this.mqtt.publish('twinforge/telemetry/conveyor', {
-      assetId: snap.conveyor.id,
-      status: snap.conveyor.status,
-      speedMetersPerSec: snap.conveyor.speedMetersPerSec,
-      motorTempC: snap.conveyor.motorTempC,
-      boxesProcessed: snap.conveyor.boxesProcessed,
-      timestamp: nowMs,
-    });
+    if (nowMs - this.lastAssetPublishAtMs >= 1000) {
+      this.lastAssetPublishAtMs = nowMs;
+      this.mqtt.publish('twinforge/telemetry/conveyor', {
+        assetId: snap.conveyor.id,
+        status: snap.conveyor.status,
+        speedMetersPerSec: snap.conveyor.speedMetersPerSec,
+        motorTempC: snap.conveyor.motorTempC,
+        boxesProcessed: snap.conveyor.boxesProcessed,
+        timestamp: nowMs,
+      });
 
-    this.mqtt.publish('twinforge/telemetry/truck', {
-      assetId: snap.truck.id,
-      status: snap.truck.status,
-      mode: snap.truck.mode,
-      batteryPct: snap.truck.batteryPct,
-      position: snap.truck.position,
-      carriedCount: snap.truck.carriedBoxIds.length,
-      totalDistanceMeters: snap.truck.totalDistanceMeters,
-      timestamp: nowMs,
-    });
+      this.mqtt.publish('twinforge/telemetry/truck', {
+        assetId: snap.truck.id,
+        status: snap.truck.status,
+        mode: snap.truck.mode,
+        batteryPct: snap.truck.batteryPct,
+        position: snap.truck.position,
+        carriedCount: snap.truck.carriedBoxIds.length,
+        totalDistanceMeters: snap.truck.totalDistanceMeters,
+        timestamp: nowMs,
+      });
+    }
 
     this.mqtt.publish('twinforge/telemetry/factory', {
       runState: snap.runState,
       simTimeSec: snap.simTimeSec,
       metrics: snap.metrics,
+      snapshot: snap,
+      shadows: this.shadows.getAll(),
       timestamp: nowMs,
     });
 
     return true;
+  }
+
+  publishSnapshotNow(nowMs = Date.now()): void {
+    const snap = this.engine.getSnapshot();
+    this.shadows.reconcileReported(snap);
+    this.mqtt.publish('twinforge/telemetry/factory', {
+      runState: snap.runState,
+      simTimeSec: snap.simTimeSec,
+      metrics: snap.metrics,
+      snapshot: snap,
+      shadows: this.shadows.getAll(),
+      timestamp: nowMs,
+    });
   }
 
   dispose(): void {

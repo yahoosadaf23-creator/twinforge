@@ -1,0 +1,46 @@
+openapi: 3.0.3
+info:
+  title: TwinForge AWS API Gateway
+  version: 1.0.0
+  description: REST API connecting the TwinForge React + Three.js visual layer to AWS Lambda, IoT Core, DynamoDB, Step Functions, and TwinMaker.
+paths:
+  /api/v1/state:
+    get:
+      summary: Get latest DynamoDB factory snapshot, IoT Shadows, and batches
+      security:
+        - CognitoAuthorizer: []
+      responses:
+        '200':
+          description: Live AWS factory state
+  /api/v1/commands:
+    post:
+      summary: Dispatch authorized operator/admin command to AWS IoT Core Shadow / MQTT topic
+      security:
+        - CognitoAuthorizer: []
+      responses:
+        '202':
+          description: Command accepted and published to AWS IoT Core
+        '403':
+          description: Insufficient Cognito RBAC group permissions
+  /api/v1/batches:
+    get:
+      summary: List colour-grouped delivery batches from DynamoDB
+      security:
+        - CognitoAuthorizer: []
+      responses:
+        '200':
+          description: Batch records
+  /api/v1/alerts:
+    get:
+      summary: List factory fault & operational alerts from DynamoDB
+      security:
+        - CognitoAuthorizer: []
+      responses:
+        '200':
+          description: Alert records
+components:
+  securitySchemes:
+    CognitoAuthorizer:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT

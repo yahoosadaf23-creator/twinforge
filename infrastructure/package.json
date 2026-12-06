@@ -1,0 +1,33 @@
+{
+  "name": "@twinforge/infrastructure",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "build": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@twinforge/shared-types": "*",
+    "@twinforge/sim-engine": "*",
+    "aws-cdk": "^2.1149.0",
+    "esbuild": "^0.21.5"
+  },
+  "peerDependencies": {
+    "@aws-sdk/client-apigatewaymanagementapi": "^3.1184.0",
+    "@aws-sdk/client-dynamodb": "^3.1184.0",
+    "@aws-sdk/client-eventbridge": "^3.1184.0",
+    "@aws-sdk/client-iot-data-plane": "^3.1184.0",
+    "@aws-sdk/client-iotsitewise": "^3.1184.0",
+    "@aws-sdk/client-sfn": "^3.1184.0",
+    "@aws-sdk/lib-dynamodb": "^3.1184.0",
+    "aws-cdk-lib": "^2.278.0",
+    "constructs": "^10.8.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "typescript": "^5.6.3",
+    "vitest": "^2.1.6"
+  }
+}

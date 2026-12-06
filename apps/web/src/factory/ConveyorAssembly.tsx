@@ -1,5 +1,7 @@
-import React from 'react';
+import React, { useRef } from 'react';
+import { useFrame } from '@react-three/fiber';
 import { Text } from '@react-three/drei';
+import type * as THREE from 'three';
 import { useFactoryStore } from '../store/useFactoryStore';
 import {
   BOX_GENERATOR_POS,
@@ -36,10 +38,32 @@ export const ConveyorAssembly: React.FC = () => {
     status === 'RUNNING' ? '#16A34A' : status === 'FAULT' ? '#DC2626' : '#F59E0B';
 
   const slatCount = 14;
-  const slats = Array.from({ length: slatCount }, (_, i) => {
-    const raw = (i + conveyor.beltOffset) / slatCount;
-    return CONVEYOR_GEOMETRY.startX + raw * CONVEYOR_GEOMETRY.length;
+  const slatRefs = useRef<Array<THREE.Mesh | null>>([]);
+  const visualBeltOffsetRef = useRef(conveyor.beltOffset);
+
+  useFrame((_, rawDelta) => {
+    const state = useFactoryStore.getState();
+    if (state.runState === 'RUNNING' && state.conveyor.status === 'RUNNING') {
+      const dt = Math.min(rawDelta, 0.1);
+      const step = (state.conveyor.speedMetersPerSec * state.speedMultiplier * dt) / (CONVEYOR_GEOMETRY.length / slatCount);
+      visualBeltOffsetRef.current = (visualBeltOffsetRef.current + step) % 1;
+    } else {
+      visualBeltOffsetRef.current = state.conveyor.beltOffset;
+    }
+
+    for (let i = 0; i < slatCount; i++) {
+      const mesh = slatRefs.current[i];
+      if (!mesh) continue;
+      const raw = (i + visualBeltOffsetRef.current) / slatCount;
+      mesh.position.set(
+        CONVEYOR_GEOMETRY.startX + raw * CONVEYOR_GEOMETRY.length,
+        CONVEYOR_GEOMETRY.beltY + 0.04,
+        CONVEYOR_GEOMETRY.z
+      );
+    }
   });
+
+  const slatIndices = Array.from({ length: slatCount }, (_, i) => i);
 
   const legs = [-11.5, -7.5, -3.5, 0.5];
 
@@ -115,11 +139,13 @@ export const ConveyorAssembly: React.FC = () => {
           <meshStandardMaterial color="#334155" roughness={0.65} metalness={0.35} />
         </mesh>
 
-        {/* Animated Metallic Belt Slats */}
-        {slats.map((xPos, idx) => (
+        {/* Animated Metallic Belt Slats (position owned by useFrame) */}
+        {slatIndices.map((idx) => (
           <mesh
             key={`slat-${idx}`}
-            position={[xPos, CONVEYOR_GEOMETRY.beltY + 0.04, CONVEYOR_GEOMETRY.z]}
+            ref={(el) => {
+              slatRefs.current[idx] = el;
+            }}
           >
             <boxGeometry args={[0.14, 0.03, CONVEYOR_GEOMETRY.width - 0.12]} />
             <meshStandardMaterial

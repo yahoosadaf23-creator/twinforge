@@ -1,0 +1,50 @@
+{
+  "things": [
+    { "thingName": "conveyor-main", "thingType": "TwinForgeConveyor" },
+    { "thingName": "scanner-rgb-01", "thingType": "TwinForgeScanner" },
+    { "thingName": "loader-arm-01", "thingType": "TwinForgeLoader" },
+    { "thingName": "agv-truck-01", "thingType": "TwinForgeAGV" },
+    { "thingName": "charger-01", "thingType": "TwinForgeCharger" }
+  ],
+  "devicePolicyTemplate": {
+    "Version": "2012-10-17",
+    "Statement": [
+      {
+        "Effect": "Allow",
+        "Action": ["iot:Connect"],
+        "Resource": ["arn:aws:iot:${AWS::Region}:${AWS::AccountId}:client/twinforge-*"]
+      },
+      {
+        "Effect": "Allow",
+        "Action": ["iot:Publish"],
+        "Resource": [
+          "arn:aws:iot:${AWS::Region}:${AWS::AccountId}:topic/twinforge/telemetry/*",
+          "arn:aws:iot:${AWS::Region}:${AWS::AccountId}:topic/twinforge/events/*",
+          "arn:aws:iot:${AWS::Region}:${AWS::AccountId}:topic/$aws/things/*/shadow/update"
+        ]
+      },
+      {
+        "Effect": "Allow",
+        "Action": ["iot:Subscribe", "iot:Receive"],
+        "Resource": [
+          "arn:aws:iot:${AWS::Region}:${AWS::AccountId}:topicfilter/twinforge/commands/*",
+          "arn:aws:iot:${AWS::Region}:${AWS::AccountId}:topicfilter/$aws/things/*/shadow/update/delta",
+          "arn:aws:iot:${AWS::Region}:${AWS::AccountId}:topic/twinforge/commands/*",
+          "arn:aws:iot:${AWS::Region}:${AWS::AccountId}:topic/$aws/things/*/shadow/update/delta"
+        ]
+      }
+    ]
+  },
+  "iotRules": [
+    {
+      "ruleName": "twinforge_telemetry_ingest",
+      "sql": "SELECT *, topic() AS topic FROM 'twinforge/telemetry/+'",
+      "action": "Lambda:TelemetryIngest"
+    },
+    {
+      "ruleName": "twinforge_events_ingest",
+      "sql": "SELECT *, topic() AS topic FROM 'twinforge/events/+'",
+      "action": "Lambda:TelemetryIngest"
+    }
+  ]
+}

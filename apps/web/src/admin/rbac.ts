@@ -2,34 +2,6 @@ import type { UserSession } from '@twinforge/shared-types';
 
 export type UserRole = UserSession['role'];
 
-export interface MockUserCredential {
-  username: string;
-  password: string;
-  role: UserRole;
-  description: string;
-}
-
-export const MOCK_USERS: MockUserCredential[] = [
-  {
-    username: 'admin',
-    password: 'admin123',
-    role: 'ADMIN',
-    description: 'Full factory control, fault simulation, alerts, and system settings.',
-  },
-  {
-    username: 'operator',
-    password: 'op123',
-    role: 'OPERATOR',
-    description: 'Can operate machines, dispatch truck, and resolve alerts.',
-  },
-  {
-    username: 'viewer',
-    password: 'view123',
-    role: 'VIEWER',
-    description: 'Read-only monitoring across dashboard, inventory, and analytics.',
-  },
-];
-
 export function getRolePermissions(role: UserRole) {
   return {
     canControlMachines: role === 'ADMIN' || role === 'OPERATOR',
@@ -38,4 +10,18 @@ export function getRolePermissions(role: UserRole) {
     canInjectFaults: role === 'ADMIN',
     canEditSettings: role === 'ADMIN',
   };
+}
+
+/**
+ * Resolves the highest-privilege TwinForge role from Amazon Cognito `cognito:groups` JWT claims.
+ * Defaults to least-privilege `VIEWER` if no higher group is assigned.
+ */
+export function resolveRoleFromCognitoGroups(groups: string[] | undefined): UserRole {
+  if (!groups || groups.length === 0) {
+    return 'VIEWER';
+  }
+  const normalized = groups.map((g) => g.toUpperCase());
+  if (normalized.includes('ADMIN')) return 'ADMIN';
+  if (normalized.includes('OPERATOR')) return 'OPERATOR';
+  return 'VIEWER';
 }

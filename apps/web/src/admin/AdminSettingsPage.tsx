@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
-import { Radio, Settings, WifiOff } from 'lucide-react';
+import { Cloud, Radio, Settings, WifiOff } from 'lucide-react';
 import type { BoxColor } from '@twinforge/shared-types';
 import { useFactoryStore } from '../store/useFactoryStore';
 import { BOX_COLOR_HEX } from '../services/seededRng';
+import { getAwsEndpointConfig } from '../services/factoryAdapter';
 import { getRolePermissions } from './rbac';
 
 export const AdminSettingsPage: React.FC = () => {
@@ -12,8 +13,8 @@ export const AdminSettingsPage: React.FC = () => {
   const speedMultiplier = useFactoryStore((s) => s.speedMultiplier);
   const seed = useFactoryStore((s) => s.seed);
   const dataSourceMode = useFactoryStore((s) => s.dataSourceMode);
-  const backendStatus = useFactoryStore((s) => s.backendStatus);
-  const backendError = useFactoryStore((s) => s.backendError);
+  const awsStatus = useFactoryStore((s) => s.awsStatus);
+  const awsError = useFactoryStore((s) => s.awsError);
   const mqttMode = useFactoryStore((s) => s.mqttMode);
   const shadows = useFactoryStore((s) => s.shadows);
   const mqttLogs = useFactoryStore((s) => s.mqttLogs);
@@ -24,11 +25,12 @@ export const AdminSettingsPage: React.FC = () => {
   const toggleAutoSpawn = useFactoryStore((s) => s.toggleAutoSpawn);
   const setSpeedMultiplier = useFactoryStore((s) => s.setSpeedMultiplier);
   const setSeed = useFactoryStore((s) => s.setSeed);
-  const connectBackendSimulator = useFactoryStore((s) => s.connectBackendSimulator);
-  const disconnectBackendSimulator = useFactoryStore((s) => s.disconnectBackendSimulator);
+  const connectAwsCloud = useFactoryStore((s) => s.connectAwsCloud);
+  const disconnectAwsCloud = useFactoryStore((s) => s.disconnectAwsCloud);
 
   const [seedInput, setSeedInput] = useState(String(seed));
   const canEdit = getRolePermissions(userSession.role).canEditSettings;
+  const awsConfig = getAwsEndpointConfig();
 
   const totalWeight =
     colorDistribution.RED +
@@ -48,108 +50,109 @@ export const AdminSettingsPage: React.FC = () => {
       <div className="border-b border-[#E2E8F0] pb-4">
         <h1 className="flex items-center gap-2 text-xl font-bold text-[#172B4D]">
           <Settings className="h-5 w-5 text-[#2563EB]" />
-          Simulation, Backend MQTT & Twin Settings
+          AWS Cloud, IoT Core MQTT & Digital Twin Settings
         </h1>
         <p className="mt-1 text-xs text-[#64748B]">
-          Configure box colour distribution, generation rate, RNG seed, and Local vs Backend MQTT Simulator mode.
+          All factory decisions, batching, route calculations, and telemetry execute exclusively in AWS Cloud & AWS IoT services.
           {!canEdit && (
             <span className="ml-2 font-semibold text-[#D97706]">
-              (Admin role required to modify settings)
+              (Admin Cognito role required to modify settings)
             </span>
           )}
         </p>
       </div>
 
-      {/* Backend Simulator & MQTT Bridge */}
+      {/* AWS Cloud & IoT Core Bridge */}
       <div className="rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-5 shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <h2 className="flex items-center gap-2 text-sm font-bold text-[#172B4D]">
-              {dataSourceMode === 'SIMULATOR_BACKEND' ? (
-                <Radio className="h-4 w-4 text-[#16A34A]" />
+              {dataSourceMode === 'AWS_CONNECTED' ? (
+                <Cloud className="h-4 w-4 text-[#16A34A]" />
               ) : (
                 <WifiOff className="h-4 w-4 text-[#F59E0B]" />
               )}
-              Data Source Adapter: <span className="font-mono text-[#2563EB]">{dataSourceMode}</span>
+              AWS Cloud Adapter: <span className="font-mono text-[#2563EB]">{dataSourceMode}</span>
             </h2>
             <p className="mt-1 text-xs text-[#64748B]">
-              Switch between in-browser local simulation and the Node.js + MQTT backend simulator (<code className="rounded bg-[#F4F7FB] px-1">npm run dev:sim</code> on port 4000).
+              {awsConfig
+                ? `API Gateway: ${awsConfig.apiBaseUrl} · TwinMaker Workspace: ${awsConfig.twinMakerWorkspaceId}`
+                : 'Set VITE_API_BASE_URL and VITE_WS_URL in apps/web/.env to connect to deployed AWS API Gateway.'}
             </p>
           </div>
 
           <div className="flex gap-2">
             <button
               type="button"
-              disabled={!canEdit || dataSourceMode === 'LOCAL_MOCK'}
-              onClick={disconnectBackendSimulator}
+              disabled={!canEdit || dataSourceMode === 'AWS_DISCONNECTED'}
+              onClick={disconnectAwsCloud}
               className="rounded-xl border border-[#E2E8F0] bg-[#F4F7FB] px-3.5 py-2 text-xs font-semibold text-[#172B4D] hover:bg-slate-200/70 disabled:opacity-50"
             >
-              Use Local Mock
+              Disconnect AWS
             </button>
             <button
               type="button"
               disabled={!canEdit}
-              onClick={connectBackendSimulator}
-              className="rounded-xl bg-[#2563EB] px-3.5 py-2 text-xs font-semibold text-white shadow-sm hover:bg-blue-700 disabled:opacity-50"
+              onClick={connectAwsCloud}
+              className="flex items-center gap-1.5 rounded-xl bg-[#2563EB] px-3.5 py-2 text-xs font-semibold text-white shadow-sm hover:bg-blue-700 disabled:opacity-50"
             >
-              Connect Backend Simulator
+              <Radio className="h-3.5 w-3.5" />
+              Connect AWS Cloud
             </button>
           </div>
         </div>
 
-        {dataSourceMode === 'SIMULATOR_BACKEND' && (
-          <div className="mt-4 space-y-3 border-t border-[#E2E8F0] pt-3 text-xs">
-            <div className="flex flex-wrap items-center gap-4 font-mono">
+        <div className="mt-4 space-y-3 border-t border-[#E2E8F0] pt-3 text-xs">
+          <div className="flex flex-wrap items-center gap-4 font-mono">
+            <span className="text-[#64748B]">
+              WebSocket: <strong className="text-[#2563EB]">{awsStatus}</strong>
+            </span>
+            {mqttMode && (
               <span className="text-[#64748B]">
-                WebSocket: <strong className="text-[#2563EB]">{backendStatus}</strong>
+                IoT Transport: <strong className="text-[#16A34A]">{mqttMode}</strong>
               </span>
-              {mqttMode && (
-                <span className="text-[#64748B]">
-                  MQTT Transport: <strong className="text-[#D97706]">{mqttMode}</strong>
-                </span>
-              )}
-            </div>
-            {backendError && (
-              <p className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-[#DC2626]">
-                {backendError}
-              </p>
-            )}
-
-            {Object.keys(shadows).length > 0 && (
-              <div className="grid gap-3 md:grid-cols-2">
-                {Object.values(shadows).map((doc) => (
-                  <div
-                    key={doc.thingName}
-                    className="rounded-xl border border-[#E2E8F0] bg-[#F4F7FB] p-3 font-mono text-[11px]"
-                  >
-                    <p className="font-bold text-[#2563EB]">{doc.thingName} (v{doc.version})</p>
-                    <p className="mt-1 text-[#64748B]">
-                      desired: <span className="text-[#172B4D]">{JSON.stringify(doc.desired)}</span>
-                    </p>
-                    <p className="mt-0.5 text-[#64748B]">
-                      reported: <span className="text-[#16A34A]">{JSON.stringify(doc.reported)}</span>
-                    </p>
-                  </div>
-                ))}
-              </div>
-            )}
-
-            {mqttLogs.length > 0 && (
-              <div className="max-h-36 overflow-y-auto rounded-xl border border-[#E2E8F0] bg-[#F4F7FB] p-2.5 font-mono text-[11px]">
-                {mqttLogs.slice(0, 12).map((log) => (
-                  <div key={log.id} className="py-0.5 text-[#172B4D]">
-                    <span className="font-semibold text-[#2563EB]">[{log.direction}]</span> {log.topic}
-                  </div>
-                ))}
-              </div>
             )}
           </div>
-        )}
+          {awsError && (
+            <p className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-[#DC2626]">
+              {awsError}
+            </p>
+          )}
+
+          {Object.keys(shadows).length > 0 && (
+            <div className="grid gap-3 md:grid-cols-2">
+              {Object.values(shadows).map((doc) => (
+                <div
+                  key={doc.thingName}
+                  className="rounded-xl border border-[#E2E8F0] bg-[#F4F7FB] p-3 font-mono text-[11px]"
+                >
+                  <p className="font-bold text-[#2563EB]">{doc.thingName} (v{doc.version})</p>
+                  <p className="mt-1 text-[#64748B]">
+                    desired: <span className="text-[#172B4D]">{JSON.stringify(doc.desired)}</span>
+                  </p>
+                  <p className="mt-0.5 text-[#64748B]">
+                    reported: <span className="text-[#16A34A]">{JSON.stringify(doc.reported)}</span>
+                  </p>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {mqttLogs.length > 0 && (
+            <div className="max-h-36 overflow-y-auto rounded-xl border border-[#E2E8F0] bg-[#F4F7FB] p-2.5 font-mono text-[11px]">
+              {mqttLogs.slice(0, 12).map((log) => (
+                <div key={log.id} className="py-0.5 text-[#172B4D]">
+                  <span className="font-semibold text-[#2563EB]">[{log.direction}]</span> {log.topic}
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
       </div>
 
       {/* Colour Distribution */}
       <div className="rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-5 shadow-sm">
-        <h2 className="mb-3 text-sm font-bold text-[#172B4D]">Box Colour Distribution Weights</h2>
+        <h2 className="mb-3 text-sm font-bold text-[#172B4D]">Box Colour Distribution Weights (DynamoDB Config)</h2>
         <div className="space-y-3">
           {(['RED', 'BLUE', 'GREEN', 'YELLOW'] as BoxColor[]).map((color) => {
             const weight = colorDistribution[color];
@@ -187,7 +190,7 @@ export const AdminSettingsPage: React.FC = () => {
       {/* Generation Rate, Speed, and Seed */}
       <div className="grid gap-5 md:grid-cols-2">
         <div className="space-y-4 rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-5 shadow-sm">
-          <h2 className="text-sm font-bold text-[#172B4D]">Generation & Timing</h2>
+          <h2 className="text-sm font-bold text-[#172B4D]">Generation & Workflow Timing</h2>
           <div>
             <label className="mb-1 flex justify-between text-xs text-[#64748B]">
               <span>Box Spawn Interval</span>
@@ -235,7 +238,7 @@ export const AdminSettingsPage: React.FC = () => {
         </div>
 
         <div className="space-y-4 rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-5 shadow-sm">
-          <h2 className="text-sm font-bold text-[#172B4D]">Reproducibility & Seed</h2>
+          <h2 className="text-sm font-bold text-[#172B4D]">Reproducibility & AWS Orchestration</h2>
           <div>
             <label className="mb-1 block text-xs text-[#64748B]">Deterministic PRNG Seed</label>
             <div className="flex gap-2">
@@ -257,7 +260,7 @@ export const AdminSettingsPage: React.FC = () => {
             </div>
           </div>
           <p className="text-[11px] text-[#64748B]">
-            AWS IoT Core, IoT SiteWise, and TwinMaker cloud adapters connect without altering local simulation behavior.
+            Commands route via Amazon API Gateway → AWS Lambda → AWS IoT Core Shadows & Step Functions. Local mock fallbacks are disabled.
           </p>
         </div>
       </div>

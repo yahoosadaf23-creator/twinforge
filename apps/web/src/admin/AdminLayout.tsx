@@ -27,18 +27,16 @@ const ADMIN_LINKS = [
 export const AdminLayout: React.FC = () => {
   const alerts = useFactoryStore((s) => s.alerts);
   const userSession = useFactoryStore((s) => s.userSession);
-  const runState = useFactoryStore((s) => s.runState);
-  const stepSimulation = useFactoryStore((s) => s.stepSimulation);
+  const dataSourceMode = useFactoryStore((s) => s.dataSourceMode);
+  const connectAwsCloud = useFactoryStore((s) => s.connectAwsCloud);
 
   const unresolvedCount = alerts.filter((a) => !a.resolved && a.severity !== 'INFO').length;
 
   useEffect(() => {
-    if (runState !== 'RUNNING') return;
-    const timer = window.setInterval(() => {
-      stepSimulation(0.05);
-    }, 50);
-    return () => window.clearInterval(timer);
-  }, [runState, stepSimulation]);
+    if (userSession.authenticated && dataSourceMode === 'AWS_DISCONNECTED') {
+      connectAwsCloud();
+    }
+  }, [userSession.authenticated, dataSourceMode, connectAwsCloud]);
 
   return (
     <div className="flex flex-1 overflow-hidden bg-[#F4F7FB]">

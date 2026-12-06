@@ -1,5 +1,5 @@
 import React, { Component, type ReactNode } from 'react';
-import { Canvas, useFrame } from '@react-three/fiber';
+import { Canvas } from '@react-three/fiber';
 import { useFactoryStore } from '../store/useFactoryStore';
 import { WarehouseBuilding } from './WarehouseBuilding';
 import { ConveyorAssembly } from './ConveyorAssembly';
@@ -9,16 +9,6 @@ import { SupportStations3D } from './SupportStations3D';
 import { Boxes3D } from './Boxes3D';
 import { Obstacles3D } from './Obstacles3D';
 import { CameraRig } from './CameraRig';
-
-const SimulationLoop: React.FC = () => {
-  const stepSimulation = useFactoryStore((s) => s.stepSimulation);
-
-  useFrame((_, delta) => {
-    stepSimulation(delta);
-  });
-
-  return null;
-};
 
 interface CanvasBoundaryState {
   hasError: boolean;
@@ -56,7 +46,8 @@ export const FactoryScene: React.FC = () => {
     <CanvasErrorBoundary>
       <Canvas
         shadows
-        dpr={[1, 2]}
+        dpr={[1, 1.75]}
+        gl={{ antialias: true, powerPreference: 'high-performance' }}
         camera={{ position: [-23, 24, 31], fov: 44, near: 0.2, far: 180 }}
         className="h-full w-full bg-[#E8EFF7]"
       >
@@ -84,7 +75,6 @@ export const FactoryScene: React.FC = () => {
         <pointLight position={[-6, 8, -8]} intensity={0.9} distance={26} color="#ffffff" />
         <pointLight position={[12, 8, 2]} intensity={0.9} distance={26} color="#ffffff" />
 
-        <SimulationLoop />
         <CameraRig />
 
         <WarehouseBuilding onFloorClick={() => selectEntity(null)} />

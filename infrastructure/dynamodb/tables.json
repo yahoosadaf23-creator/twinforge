@@ -1,0 +1,42 @@
+{
+  "tables": [
+    {
+      "tableName": "TwinForge_Boxes",
+      "partitionKey": { "name": "boxId", "type": "STRING" },
+      "globalSecondaryIndexes": [
+        { "indexName": "status-index", "partitionKey": "status", "sortKey": "updatedAt" }
+      ]
+    },
+    {
+      "tableName": "TwinForge_Batches",
+      "partitionKey": { "name": "batchId", "type": "STRING" },
+      "globalSecondaryIndexes": [
+        { "indexName": "status-color-index", "partitionKey": "status", "sortKey": "color" }
+      ]
+    },
+    {
+      "tableName": "TwinForge_TruckMissions",
+      "partitionKey": { "name": "missionId", "type": "STRING" },
+      "globalSecondaryIndexes": [
+        { "indexName": "truck-status-index", "partitionKey": "truckId", "sortKey": "createdAt" }
+      ]
+    },
+    {
+      "tableName": "TwinForge_FactoryState",
+      "partitionKey": { "name": "factoryId", "type": "STRING" }
+    },
+    {
+      "tableName": "TwinForge_FactoryConfig",
+      "partitionKey": { "name": "configKey", "type": "STRING" }
+    },
+    {
+      "tableName": "TwinForge_AuditLogs",
+      "partitionKey": { "name": "auditId", "type": "STRING" }
+    },
+    {
+      "tableName": "TwinForge_WsConnections",
+      "partitionKey": { "name": "connectionId", "type": "STRING" },
+      "ttlAttribute": "ttlEpochSec"
+    }
+  ]
+}

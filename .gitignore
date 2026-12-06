@@ -11,6 +11,16 @@ coverage/
 .env
 .env.local
 .env.*.local
+certs/
+*.pem.key
+*.pem.crt
+
+# Test artifacts
+test-results/
+playwright-report/
+
+# CDK build output
+cdk.out/
 
 # Logs & OS files
 *.log

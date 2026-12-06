@@ -1,0 +1,159 @@
+{
+  "Comment": "TwinForge Sorting, Colour Batching, A* Route/Energy Check, AGV Dispatch, and Failure Recovery Workflow",
+  "StartAt": "DetectBoxColour",
+  "States": {
+    "DetectBoxColour": {
+      "Type": "Task",
+      "Resource": "${ColorDetectLambdaArn}",
+      "Parameters": {
+        "detail.$": "$.detail"
+      },
+      "ResultPath": "$.scanResult",
+      "Retry": [
+        {
+          "ErrorEquals": ["States.TaskFailed"],
+          "IntervalSeconds": 2,
+          "MaxAttempts": 2,
+          "BackoffRate": 2.0
+        }
+      ],
+      "Catch": [
+        {
+          "ErrorEquals": ["States.ALL"],
+          "ResultPath": "$.error",
+          "Next": "HandleWorkflowFailure"
+        }
+      ],
+      "Next": "EvaluateScanOutcome"
+    },
+    "EvaluateScanOutcome": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.scanResult.rejected",
+          "BooleanEquals": true,
+          "Next": "BoxRejectedEnd"
+        },
+        {
+          "Variable": "$.scanResult.rescanRequired",
+          "BooleanEquals": true,
+          "Next": "DetectBoxColour"
+        }
+      ],
+      "Default": "FormColourBatch"
+    },
+    "BoxRejectedEnd": {
+      "Type": "Succeed"
+    },
+    "FormColourBatch": {
+      "Type": "Task",
+      "Resource": "${BatchManagerLambdaArn}",
+      "Parameters": {
+        "boxId.$": "$.scanResult.boxId",
+        "detectedColor.$": "$.scanResult.detectedColor",
+        "weightKg.$": "$.detail.weightKg"
+      },
+      "ResultPath": "$.batchResult",
+      "Catch": [
+        {
+          "ErrorEquals": ["States.ALL"],
+          "ResultPath": "$.error",
+          "Next": "HandleWorkflowFailure"
+        }
+      ],
+      "Next": "IsBatchReadyForDispatch"
+    },
+    "IsBatchReadyForDispatch": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.batchResult.batchReady",
+          "BooleanEquals": true,
+          "Next": "PlanRouteAndEnergy"
+        }
+      ],
+      "Default": "WaitForBatchCompletion"
+    },
+    "WaitForBatchCompletion": {
+      "Type": "Succeed"
+    },
+    "PlanRouteAndEnergy": {
+      "Type": "Task",
+      "Resource": "${RouteEnergyLambdaArn}",
+      "Parameters": {
+        "batchId.$": "$.batchResult.batch.batchId",
+        "targetZone.$": "$.batchResult.batch.targetZone",
+        "boxCount.$": "States.ArrayLength($.batchResult.batch.boxIds)"
+      },
+      "ResultPath": "$.routePlan",
+      "Catch": [
+        {
+          "ErrorEquals": ["States.ALL"],
+          "ResultPath": "$.error",
+          "Next": "HandleWorkflowFailure"
+        }
+      ],
+      "Next": "CheckRouteAndBattery"
+    },
+    "CheckRouteAndBattery": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.routePlan.reachable",
+          "BooleanEquals": false,
+          "Next": "HandleWorkflowFailure"
+        },
+        {
+          "Variable": "$.routePlan.requiresChargeFirst",
+          "BooleanEquals": true,
+          "Next": "DispatchTruckToCharge"
+        }
+      ],
+      "Default": "DispatchTruckToZone"
+    },
+    "DispatchTruckToCharge": {
+      "Type": "Task",
+      "Resource": "${DispatchTruckLambdaArn}",
+      "Parameters": {
+        "batchId.$": "$.batchResult.batch.batchId",
+        "targetZone": "CHARGING_STATION",
+        "route.$": "$.routePlan.chargeRoute.route",
+        "estimatedEnergyPct.$": "$.routePlan.chargeRoute.estimatedEnergyPct",
+        "requiresChargeFirst": true
+      },
+      "ResultPath": "$.mission",
+      "End": true
+    },
+    "DispatchTruckToZone": {
+      "Type": "Task",
+      "Resource": "${DispatchTruckLambdaArn}",
+      "Parameters": {
+        "batchId.$": "$.batchResult.batch.batchId",
+        "targetZone.$": "$.routePlan.targetZone",
+        "route.$": "$.routePlan.route",
+        "estimatedEnergyPct.$": "$.routePlan.estimatedEnergyPct",
+        "requiresChargeFirst": false
+      },
+      "ResultPath": "$.mission",
+      "Catch": [
+        {
+          "ErrorEquals": ["States.ALL"],
+          "ResultPath": "$.error",
+          "Next": "HandleWorkflowFailure"
+        }
+      ],
+      "End": true
+    },
+    "HandleWorkflowFailure": {
+      "Type": "Task",
+      "Resource": "${FailureHandlerLambdaArn}",
+      "Parameters": {
+        "source": "twinforge.stepfunctions",
+        "faultType": "WORKFLOW_TIMEOUT",
+        "message.$": "States.Format('Sorting/delivery workflow failed for box {}', $.detail.boxId)",
+        "thingName": "agv-truck-01"
+      },
+      "End": true
+    }
+  }
+}

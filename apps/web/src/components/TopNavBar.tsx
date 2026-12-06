@@ -8,7 +8,6 @@ import {
   Cpu,
   LayoutDashboard,
   LogOut,
-  Radio,
   ShieldCheck,
   WifiOff,
 } from 'lucide-react';
@@ -18,7 +17,7 @@ export const TopNavBar: React.FC = () => {
   const runState = useFactoryStore((s) => s.runState);
   const simTimeSec = useFactoryStore((s) => s.simTimeSec);
   const dataSourceMode = useFactoryStore((s) => s.dataSourceMode);
-  const backendStatus = useFactoryStore((s) => s.backendStatus);
+  const awsStatus = useFactoryStore((s) => s.awsStatus);
   const userSession = useFactoryStore((s) => s.userSession);
   const logoutUser = useFactoryStore((s) => s.logoutUser);
 
@@ -35,36 +34,23 @@ export const TopNavBar: React.FC = () => {
       ? 'border-amber-200 bg-amber-50 text-amber-700'
       : 'border-[#E2E8F0] bg-[#F4F7FB] text-[#64748B]';
 
-  const connectionBadge = (() => {
-    if (dataSourceMode === 'AWS_CONNECTED') {
-      return {
-        label: 'AWS CONNECTED',
-        style: 'border-emerald-200 bg-emerald-50 text-emerald-700',
-        icon: <Cloud className="h-3.5 w-3.5 text-emerald-600" />,
-        title: 'Connected to AWS IoT TwinMaker & IoT Core',
-      };
-    }
-    if (dataSourceMode === 'SIMULATOR_BACKEND') {
-      const style =
-        backendStatus === 'CONNECTED'
-          ? 'border-blue-200 bg-blue-50 text-[#2563EB]'
-          : backendStatus === 'ERROR'
-          ? 'border-red-200 bg-red-50 text-red-600'
-          : 'border-amber-200 bg-amber-50 text-amber-700';
-      return {
-        label: `BACKEND SIMULATOR (${backendStatus})`,
-        style,
-        icon: <Radio className="h-3.5 w-3.5" />,
-        title: `Node.js MQTT Backend Simulator (${backendStatus})`,
-      };
-    }
-    return {
-      label: 'LOCAL SIMULATION',
-      style: 'border-amber-200 bg-amber-50 text-amber-800',
-      icon: <WifiOff className="h-3.5 w-3.5 text-[#F59E0B]" />,
-      title: 'Running local software simulation. Not connected to AWS.',
-    };
-  })();
+  const connectionBadge =
+    dataSourceMode === 'AWS_CONNECTED'
+      ? {
+          label: 'AWS CONNECTED',
+          style: 'border-emerald-200 bg-emerald-50 text-emerald-700',
+          icon: <Cloud className="h-3.5 w-3.5 text-emerald-600" />,
+          title: 'Connected to AWS API Gateway, IoT Core, Step Functions, SiteWise & TwinMaker',
+        }
+      : {
+          label: `AWS DISCONNECTED (${awsStatus})`,
+          style:
+            awsStatus === 'ERROR'
+              ? 'border-red-200 bg-red-50 text-red-700'
+              : 'border-amber-200 bg-amber-50 text-amber-800',
+          icon: <WifiOff className="h-3.5 w-3.5 text-[#D97706]" />,
+          title: 'Not connected to AWS Cloud. Local mock simulation is disabled.',
+        };
 
   return (
     <header className="flex h-14 shrink-0 items-center justify-between border-b border-[#E2E8F0] bg-[#FFFFFF] px-5 shadow-sm">
@@ -76,7 +62,7 @@ export const TopNavBar: React.FC = () => {
           </div>
           <div>
             <span className="text-sm font-bold tracking-wider text-[#172B4D]">TWINFORGE</span>
-            <p className="text-[11px] font-medium text-[#64748B]">Smart Factory Digital Twin</p>
+            <p className="text-[11px] font-medium text-[#64748B]">AWS Smart Factory Digital Twin</p>
           </div>
         </div>
 
@@ -124,51 +110,43 @@ export const TopNavBar: React.FC = () => {
         </nav>
       </div>
 
-      {/* Right Status Telemetry */}
+      {/* Right Status Indicators */}
       <div className="flex items-center gap-2.5">
-        <div
-          className={`flex items-center gap-1.5 rounded-full border px-3 py-1 font-mono text-[11px] font-semibold ${statusBadgeStyle}`}
-        >
-          <Activity className="h-3 w-3" />
-          <span>{runState}</span>
-          <span className="opacity-40">|</span>
-          <span>{formatTime(simTimeSec)}</span>
+        <div className="hidden items-center gap-2 rounded-lg border border-[#E2E8F0] bg-[#F4F7FB] px-3 py-1 font-mono text-xs sm:flex">
+          <Activity className="h-3.5 w-3.5 text-[#2563EB]" />
+          <span className="text-[#64748B]">SIM</span>
+          <span className="font-semibold text-[#172B4D]">{formatTime(simTimeSec)}</span>
         </div>
 
+        <span
+          className={`rounded-lg border px-2.5 py-1 font-mono text-[11px] font-semibold ${statusBadgeStyle}`}
+        >
+          {runState}
+        </span>
+
         <div
+          className={`flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11px] font-semibold ${connectionBadge.style}`}
           title={connectionBadge.title}
-          className={`hidden items-center gap-1.5 rounded-full border px-3 py-1 font-mono text-[11px] font-semibold sm:flex ${connectionBadge.style}`}
         >
           {connectionBadge.icon}
-          <span>{connectionBadge.label}</span>
+          <span className="hidden md:inline">{connectionBadge.label}</span>
         </div>
 
-        <div className="hidden items-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-[#F4F7FB] px-2.5 py-1 text-xs font-semibold text-[#172B4D] md:flex">
+        <NavLink
+          to={userSession.role === 'ADMIN' ? '/admin/login' : '/login'}
+          className="hidden items-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-[#F4F7FB] px-2.5 py-1 text-[11px] font-semibold text-[#172B4D] hover:bg-slate-200/70 lg:flex"
+          title="Switch Cognito account"
+        >
           <ShieldCheck className="h-3.5 w-3.5 text-[#2563EB]" />
-          <span className="font-mono text-[11px]">
-            {userSession.authenticated ? userSession.role : 'GUEST'}
-          </span>
-        </div>
+          <span>{userSession.authenticated ? userSession.role : 'SIGNED OUT'}</span>
+        </NavLink>
 
-        <NavLink
-          to="/login"
-          className="hidden rounded-lg border border-[#E2E8F0] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#64748B] transition hover:bg-[#F4F7FB] hover:text-[#172B4D] lg:inline-flex"
-        >
-          User Login
-        </NavLink>
-        <NavLink
-          to="/admin/login"
-          className="hidden rounded-lg border border-[#E2E8F0] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#2563EB] transition hover:bg-blue-50 lg:inline-flex"
-        >
-          Admin Login
-        </NavLink>
         {userSession.authenticated && (
           <button
             type="button"
             onClick={logoutUser}
-            title="Sign out"
-            aria-label="Sign out"
-            className="rounded-lg border border-[#E2E8F0] bg-white p-1.5 text-[#64748B] transition hover:bg-red-50 hover:text-[#DC2626]"
+            title="Sign Out"
+            className="hidden items-center gap-1 rounded-lg border border-[#E2E8F0] bg-[#FFFFFF] px-2 py-1 text-[11px] font-semibold text-[#64748B] hover:text-[#DC2626] lg:flex"
           >
             <LogOut className="h-3.5 w-3.5" />
           </button>

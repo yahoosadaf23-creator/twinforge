@@ -1,0 +1,7 @@
+{
+  "app": "node ../../node_modules/tsx/dist/cli.mjs bin/twinforge.ts",
+  "context": {
+    "@aws-cdk/aws-lambda:recognizeLayerVersion": true,
+    "@aws-cdk/core:checkSecretUsage": true
+  }
+}

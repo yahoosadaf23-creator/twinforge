@@ -1,0 +1,45 @@
+{
+  "specVersion": "1.0",
+  "version": "1",
+  "unit": "meters",
+  "properties": {
+    "environmentPreset": "neutral"
+  },
+  "nodes": [
+    {
+      "name": "Conveyor",
+      "transform": { "position": [-5, 0.9, -9], "rotation": [0, 0, 0], "scale": [1, 1, 1] },
+      "components": [{ "type": "EntityBinding", "entityId": "conveyor-main", "componentName": "Telemetry" }]
+    },
+    {
+      "name": "ColorScanner",
+      "transform": { "position": [-5, 0.9, -9], "rotation": [0, 0, 0], "scale": [1, 1, 1] },
+      "components": [{ "type": "EntityBinding", "entityId": "scanner-rgb-01", "componentName": "Telemetry" }]
+    },
+    {
+      "name": "AGV_Titan_01",
+      "transform": { "position": [7.5, 0, -9], "rotation": [0, 0, 0], "scale": [1, 1, 1] },
+      "components": [{ "type": "EntityBinding", "entityId": "agv-truck-01", "componentName": "Telemetry" }]
+    },
+    {
+      "name": "ZoneRed",
+      "transform": { "position": [13, 0, -9], "rotation": [0, 0, 0], "scale": [1, 1, 1] },
+      "components": [{ "type": "EntityBinding", "entityId": "RED_ZONE", "componentName": "Telemetry" }]
+    },
+    {
+      "name": "ZoneBlue",
+      "transform": { "position": [13, 0, -1], "rotation": [0, 0, 0], "scale": [1, 1, 1] },
+      "components": [{ "type": "EntityBinding", "entityId": "BLUE_ZONE", "componentName": "Telemetry" }]
+    },
+    {
+      "name": "ZoneGreen",
+      "transform": { "position": [13, 0, 7], "rotation": [0, 0, 0], "scale": [1, 1, 1] },
+      "components": [{ "type": "EntityBinding", "entityId": "GREEN_ZONE", "componentName": "Telemetry" }]
+    },
+    {
+      "name": "ZoneYellow",
+      "transform": { "position": [3, 0, 9], "rotation": [0, 0, 0], "scale": [1, 1, 1] },
+      "components": [{ "type": "EntityBinding", "entityId": "YELLOW_ZONE", "componentName": "Telemetry" }]
+    }
+  ]
+}

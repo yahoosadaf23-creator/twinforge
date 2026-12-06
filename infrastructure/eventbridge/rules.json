@@ -1,0 +1,32 @@
+{
+  "eventBusName": "twinforge-events",
+  "rules": [
+    {
+      "name": "twinforge-box-scanned-workflow",
+      "description": "Triggers Step Functions sorting and delivery workflow when a box RGB sample arrives from IoT Core",
+      "eventPattern": {
+        "source": ["twinforge.iot.core", "twinforge.lambda"],
+        "detail-type": ["BoxScanned"]
+      },
+      "target": "StepFunctions:SortingDeliveryWorkflow"
+    },
+    {
+      "name": "twinforge-batch-ready-dispatch",
+      "description": "Routes BatchReady events to route/energy evaluation and AGV dispatch",
+      "eventPattern": {
+        "source": ["twinforge.lambda"],
+        "detail-type": ["BatchReady"]
+      },
+      "target": "Lambda:RouteEnergy"
+    },
+    {
+      "name": "twinforge-fault-and-battery-alerts",
+      "description": "Triggers FailureHandler Lambda on MachineFault, ObstacleDetected, or LowBattery events",
+      "eventPattern": {
+        "source": ["twinforge.iot.core", "twinforge.lambda"],
+        "detail-type": ["MachineFault", "ObstacleDetected", "LowBattery", "BoxRejected"]
+      },
+      "target": "Lambda:FailureHandler"
+    }
+  ]
+}

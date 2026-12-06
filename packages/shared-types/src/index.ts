@@ -139,7 +139,7 @@ export interface ControlStationState {
 }
 
 export type SimulationRunState = 'IDLE' | 'RUNNING' | 'PAUSED';
-export type DataSourceMode = 'LOCAL_MOCK' | 'SIMULATOR_BACKEND' | 'AWS_CONNECTED';
+export type DataSourceMode = 'AWS_CONNECTED' | 'AWS_DISCONNECTED';
 export type CameraPreset = 'orbit' | 'top' | 'isometric' | 'follow-truck';
 
 export type SelectableEntity =
@@ -218,9 +218,51 @@ export interface FactoryMetrics {
 
 export interface UserSession {
   username: string;
+  email?: string;
   role: 'ADMIN' | 'OPERATOR' | 'VIEWER';
-  authProvider: 'LOCAL_MOCK' | 'COGNITO';
-  authenticated?: boolean;
+  authProvider: 'COGNITO';
+  idToken?: string;
+  accessToken?: string;
+  authenticated: boolean;
+}
+
+export type BatchStatus = 'FORMING' | 'READY' | 'DISPATCHED' | 'IN_TRANSIT' | 'DELIVERED' | 'FAILED';
+
+export interface BatchEntity {
+  batchId: string;
+  color: BoxColor;
+  targetZone: ZoneId;
+  boxIds: string[];
+  totalWeightKg: number;
+  status: BatchStatus;
+  createdAt: number;
+  dispatchedAt?: number;
+  deliveredAt?: number;
+  executionArn?: string;
+}
+
+export interface TruckMissionRecord {
+  missionId: string;
+  batchId: string;
+  truckId: 'agv-truck-01';
+  targetZone: ZoneId | 'CHARGING_STATION' | 'LOADING_DOCK';
+  route: Vec3[];
+  estimatedEnergyPct: number;
+  status: 'PENDING' | 'ACTIVE' | 'COMPLETED' | 'CHARGING_REQUIRED' | 'FAILED';
+  createdAt: number;
+}
+
+export interface AwsFactoryEvent {
+  detailType:
+    | 'BoxScanned'
+    | 'BoxRejected'
+    | 'BatchReady'
+    | 'LowBattery'
+    | 'ObstacleDetected'
+    | 'MachineFault';
+  source: 'twinforge.iot.core' | 'twinforge.lambda' | 'twinforge.stepfunctions';
+  timestamp: number;
+  detail: Record<string, unknown>;
 }
 
 export interface DeviceShadowDocument {
@@ -286,6 +328,7 @@ export interface FactorySnapshot {
   chargingStation: ChargingStationState;
   controlStation: ControlStationState;
   boxes: BoxEntity[];
+  batches?: BatchEntity[];
   obstacles: ObstacleEntity[];
   deliveryHistory: DeliveryRecord[];
   telemetryHistory: TelemetrySample[];

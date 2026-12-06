@@ -8,6 +8,7 @@ import { BOX_COLOR_HEX } from '../services/seededRng';
 export const AdminInventoryPage: React.FC = () => {
   const zones = useFactoryStore((s) => s.zones);
   const boxes = useFactoryStore((s) => s.boxes);
+  const batches = useFactoryStore((s) => s.batches);
   const deliveryHistory = useFactoryStore((s) => s.deliveryHistory);
   const [colorFilter, setColorFilter] = useState<BoxColor | 'ALL'>('ALL');
 
@@ -52,6 +53,39 @@ export const AdminInventoryPage: React.FC = () => {
             </div>
           );
         })}
+      </div>
+
+      {/* AWS DynamoDB Colour Batches */}
+      <div className="rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-5 shadow-sm">
+        <h2 className="mb-3 flex items-center gap-2 text-sm font-bold text-[#172B4D]">
+          <Package className="h-4 w-4 text-[#2563EB]" />
+          AWS DynamoDB Colour Batches ({batches.length})
+        </h2>
+        {batches.length === 0 ? (
+          <p className="text-xs text-[#64748B]">
+            No Step Functions / BatchManagerLambda batches recorded yet.
+          </p>
+        ) : (
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {batches.slice(0, 12).map((batch) => (
+              <div
+                key={batch.batchId}
+                className="rounded-xl border border-[#E2E8F0] bg-[#F4F7FB] p-3 text-xs"
+              >
+                <div className="flex items-center justify-between font-mono">
+                  <span className="font-bold text-[#172B4D]">{batch.batchId}</span>
+                  <span className="rounded bg-blue-50 px-2 py-0.5 text-[10px] font-bold text-[#2563EB]">
+                    {batch.status}
+                  </span>
+                </div>
+                <p className="mt-1 font-mono text-[11px] text-[#64748B]">
+                  {batch.color} → {batch.targetZone} · {batch.boxIds.length} box(es) ·{' '}
+                  {batch.totalWeightKg.toFixed(1)} kg
+                </p>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* Delivery History Table */}

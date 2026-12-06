@@ -1,0 +1,31 @@
+{
+  "workspaceId": "TwinForge",
+  "description": "TwinForge AWS IoT TwinMaker 3D Smart Factory Digital Twin Workspace",
+  "s3BucketPrefix": "twinforge-twinmaker-assets",
+  "componentTypes": [
+    {
+      "componentTypeId": "com.twinforge.dynamodb.telemetry",
+      "lambdaFunction": "TwinMakerConnectorLambda",
+      "propertyDefinitions": [
+        "status",
+        "speedMetersPerSec",
+        "motorTempC",
+        "batteryPct",
+        "currentDestination",
+        "totalDelivered"
+      ]
+    }
+  ],
+  "entities": [
+    { "entityId": "twinforge-factory", "entityName": "TwinForge Warehouse", "parentEntityId": "$ROOT" },
+    { "entityId": "conveyor-main", "entityName": "Main Sorting Conveyor", "parentEntityId": "twinforge-factory" },
+    { "entityId": "scanner-rgb-01", "entityName": "Optical RGB Scanner Gantry", "parentEntityId": "twinforge-factory" },
+    { "entityId": "loader-arm-01", "entityName": "Automated Loading Arm", "parentEntityId": "twinforge-factory" },
+    { "entityId": "agv-truck-01", "entityName": "AGV-Titan 01", "parentEntityId": "twinforge-factory" },
+    { "entityId": "charger-01", "entityName": "Inductive AGV Charging Bay", "parentEntityId": "twinforge-factory" },
+    { "entityId": "RED_ZONE", "entityName": "Red Storage Zone", "parentEntityId": "twinforge-factory" },
+    { "entityId": "BLUE_ZONE", "entityName": "Blue Storage Zone", "parentEntityId": "twinforge-factory" },
+    { "entityId": "GREEN_ZONE", "entityName": "Green Storage Zone", "parentEntityId": "twinforge-factory" },
+    { "entityId": "YELLOW_ZONE", "entityName": "Yellow Storage Zone", "parentEntityId": "twinforge-factory" }
+  ]
+}

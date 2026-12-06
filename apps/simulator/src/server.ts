@@ -2,12 +2,13 @@ import http from 'node:http';
 import { WebSocketServer, WebSocket } from 'ws';
 import type { SimulationCommand } from '@twinforge/shared-types';
 import { FactorySimulationEngine } from '@twinforge/sim-engine';
-import { MqttBridge } from './mqtt/mqttBridge';
+import { MqttBridge, type MqttBridgeOptions } from './mqtt/mqttBridge';
 import { DeviceShadowManager, type ShadowThingName } from './mqtt/shadowStore';
 import { TelemetryPublisher } from './telemetry/telemetryPublisher';
 
 export interface SimulatorServiceOptions {
   port?: number;
+  mqttOptions?: MqttBridgeOptions;
   mqttBrokerUrl?: string;
   telemetryIntervalMs?: number;
 }
@@ -24,13 +25,15 @@ export class TwinForgeSimulatorService {
   private wsBroadcastTick = 0;
 
   constructor(private readonly options: SimulatorServiceOptions = {}) {
-    this.mqtt = new MqttBridge(options.mqttBrokerUrl);
+    this.mqtt = new MqttBridge(
+      options.mqttOptions ?? { brokerUrl: options.mqttBrokerUrl }
+    );
     this.shadows = new DeviceShadowManager(this.engine.getSnapshot());
     this.telemetry = new TelemetryPublisher(
       this.engine,
       this.mqtt,
       this.shadows,
-      options.telemetryIntervalMs ?? 1000
+      options.telemetryIntervalMs ?? 200
     );
 
     // Subscribe to MQTT command & shadow delta topics
@@ -38,6 +41,10 @@ export class TwinForgeSimulatorService {
       if (payload && typeof payload.type === 'string') {
         this.executeCommand(payload as unknown as SimulationCommand);
       }
+    });
+
+    this.mqtt.onConnect(() => {
+      this.telemetry.publishSnapshotNow();
     });
 
     this.mqtt.subscribe('$aws/things/+/shadow/update/delta', (topic, payload) => {
@@ -94,6 +101,7 @@ export class TwinForgeSimulatorService {
 
     this.engine.applyCommand(cmd);
     this.shadows.reconcileReported(this.engine.getSnapshot());
+    this.telemetry.publishSnapshotNow();
     this.broadcastState();
   }
 

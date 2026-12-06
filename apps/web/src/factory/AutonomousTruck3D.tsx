@@ -1,20 +1,77 @@
-import React from 'react';
+import React, { useMemo, useRef } from 'react';
+import { useFrame } from '@react-three/fiber';
 import { Line, Text } from '@react-three/drei';
+import * as THREE from 'three';
 import { useFactoryStore } from '../store/useFactoryStore';
 
 export const AutonomousTruck3D: React.FC = () => {
-  const truck = useFactoryStore((s) => s.truck);
-  const selectedEntity = useFactoryStore((s) => s.selectedEntity);
+  const truckId = useFactoryStore((s) => s.truck.id);
+  const truckName = useFactoryStore((s) => s.truck.name);
+  const batteryRounded = useFactoryStore((s) => Math.round(s.truck.batteryPct));
+  const headlightsOn = useFactoryStore((s) => s.truck.headlightsOn);
+  const isMoving = useFactoryStore((s) => s.truck.speed > 0.05);
+  const activeRoute = useFactoryStore((s) => s.truck.activeRoute);
+  const isSelected = useFactoryStore((s) => s.selectedEntity?.kind === 'TRUCK');
   const selectEntity = useFactoryStore((s) => s.selectEntity);
 
-  const isSelected = selectedEntity?.kind === 'TRUCK';
-  const batteryColor =
-    truck.batteryPct > 50 ? '#16A34A' : truck.batteryPct > 25 ? '#F59E0B' : '#DC2626';
+  const truckGroupRef = useRef<THREE.Group>(null);
+  const wheelRefs = useRef<Array<THREE.Group | null>>([]);
+  const initializedRef = useRef(false);
 
-  const routePoints = [
-    [truck.position.x, 0.08, truck.position.z] as [number, number, number],
-    ...truck.activeRoute.map((wp) => [wp.x, 0.08, wp.z] as [number, number, number]),
-  ];
+  // Never pass position/rotation as JSX props onto truckGroupRef or wheels —
+  // otherwise every Zustand snapshot update overwrites the smooth 60 FPS useFrame lerp.
+  useFrame((_, rawDelta) => {
+    const grp = truckGroupRef.current;
+    if (!grp) return;
+
+    const latest = useFactoryStore.getState().truck;
+    if (!initializedRef.current) {
+      grp.position.set(latest.position.x, 0, latest.position.z);
+      grp.rotation.y = latest.rotationY;
+      for (const wheel of wheelRefs.current) {
+        if (wheel) wheel.rotation.set(latest.wheelRotation, 0, Math.PI / 2);
+      }
+      initializedRef.current = true;
+      return;
+    }
+
+    const dt = Math.min(rawDelta, 0.1);
+    const alpha = 1 - Math.exp(-8.5 * dt);
+
+    grp.position.x = THREE.MathUtils.lerp(grp.position.x, latest.position.x, alpha);
+    grp.position.z = THREE.MathUtils.lerp(grp.position.z, latest.position.z, alpha);
+
+    const angleDiff = Math.atan2(
+      Math.sin(latest.rotationY - grp.rotation.y),
+      Math.cos(latest.rotationY - grp.rotation.y)
+    );
+    grp.rotation.y += angleDiff * alpha;
+
+    const moveDist = Math.hypot(
+      latest.position.x - grp.position.x,
+      latest.position.z - grp.position.z
+    );
+    if (latest.speed > 0.05 || moveDist > 0.02) {
+      const spinSpeed = Math.max(latest.speed, moveDist * 3.5);
+      for (const wheel of wheelRefs.current) {
+        if (wheel) {
+          wheel.rotation.x += spinSpeed * dt * 2.4;
+        }
+      }
+    }
+  });
+
+  const batteryColor =
+    batteryRounded > 50 ? '#16A34A' : batteryRounded > 25 ? '#F59E0B' : '#DC2626';
+
+  const routePoints = useMemo(() => {
+    if (activeRoute.length === 0) return [];
+    const pos = useFactoryStore.getState().truck.position;
+    return [
+      [pos.x, 0.08, pos.z] as [number, number, number],
+      ...activeRoute.map((wp) => [wp.x, 0.08, wp.z] as [number, number, number]),
+    ];
+  }, [activeRoute]);
 
   const wheelOffsets: Array<[number, number, number]> = [
     [-0.95, 0.34, 1.05],
@@ -26,17 +83,16 @@ export const AutonomousTruck3D: React.FC = () => {
   return (
     <group>
       {/* Active Planned A* Path Visualization */}
-      {truck.activeRoute.length > 0 && (
+      {routePoints.length > 1 && (
         <Line points={routePoints} color="#F59E0B" lineWidth={3.5} dashed dashSize={0.5} gapSize={0.25} />
       )}
 
-      {/* High-Contrast AGV Truck Assembly */}
+      {/* High-Contrast AGV Truck Assembly (transform owned strictly by useFrame) */}
       <group
-        position={[truck.position.x, 0, truck.position.z]}
-        rotation={[0, truck.rotationY, 0]}
+        ref={truckGroupRef}
         onClick={(e) => {
           e.stopPropagation();
-          selectEntity({ kind: 'TRUCK', id: truck.id });
+          selectEntity({ kind: 'TRUCK', id: truckId });
         }}
       >
         {/* Primary Blue Lower Chassis */}
@@ -73,7 +129,7 @@ export const AutonomousTruck3D: React.FC = () => {
           <meshStandardMaterial
             color="#2563EB"
             emissive="#3B82F6"
-            emissiveIntensity={truck.speed > 0 ? 1.4 : 0.45}
+            emissiveIntensity={isMoving ? 1.4 : 0.45}
           />
         </mesh>
 
@@ -92,7 +148,7 @@ export const AutonomousTruck3D: React.FC = () => {
 
         {/* Side Battery Level Indicator Bar */}
         <mesh position={[0.98, 0.6, 0]}>
-          <boxGeometry args={[0.04, 0.14, 1.4 * Math.max(0.08, truck.batteryPct / 100)]} />
+          <boxGeometry args={[0.04, 0.14, 1.4 * Math.max(0.08, batteryRounded / 100)]} />
           <meshStandardMaterial
             color={batteryColor}
             emissive={batteryColor}
@@ -106,14 +162,14 @@ export const AutonomousTruck3D: React.FC = () => {
             <mesh>
               <boxGeometry args={[0.26, 0.14, 0.06]} />
               <meshStandardMaterial
-                color={truck.headlightsOn ? '#FEF08A' : '#94A3B8'}
-                emissive={truck.headlightsOn ? '#FDE047' : '#000000'}
-                emissiveIntensity={truck.headlightsOn ? 1.8 : 0}
+                color={headlightsOn ? '#FEF08A' : '#94A3B8'}
+                emissive={headlightsOn ? '#FDE047' : '#000000'}
+                emissiveIntensity={headlightsOn ? 1.8 : 0}
               />
             </mesh>
           </group>
         ))}
-        {truck.headlightsOn && (
+        {headlightsOn && (
           <pointLight position={[0, 0.75, 2.2]} color="#FEF9C3" intensity={2.2} distance={7.5} />
         )}
 
@@ -127,7 +183,13 @@ export const AutonomousTruck3D: React.FC = () => {
 
         {/* 4 Rotating Wheels */}
         {wheelOffsets.map((pos, idx) => (
-          <group key={`wheel-${idx}`} position={pos} rotation={[truck.wheelRotation, 0, Math.PI / 2]}>
+          <group
+            key={`wheel-${idx}`}
+            ref={(el) => {
+              wheelRefs.current[idx] = el;
+            }}
+            position={pos}
+          >
             <mesh castShadow>
               <cylinderGeometry args={[0.34, 0.34, 0.26, 20]} />
               <meshStandardMaterial color="#1E293B" roughness={0.85} metalness={0.15} />
@@ -149,7 +211,7 @@ export const AutonomousTruck3D: React.FC = () => {
           anchorX="center"
           anchorY="middle"
         >
-          {`${truck.name} (${Math.round(truck.batteryPct)}%)`}
+          {`${truckName} (${batteryRounded}%)`}
         </Text>
       </group>
     </group>

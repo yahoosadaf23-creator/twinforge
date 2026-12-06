@@ -1,0 +1,28 @@
+{
+  "assetModels": [
+    {
+      "name": "TwinForgeConveyorModel",
+      "properties": [
+        { "name": "speedMetersPerSec", "dataType": "DOUBLE", "unit": "m/s", "type": "MEASUREMENT" },
+        { "name": "motorTempC", "dataType": "DOUBLE", "unit": "C", "type": "MEASUREMENT" },
+        { "name": "boxesProcessed", "dataType": "INTEGER", "unit": "count", "type": "MEASUREMENT" }
+      ]
+    },
+    {
+      "name": "TwinForgeScannerModel",
+      "properties": [
+        { "name": "lastConfidence", "dataType": "DOUBLE", "unit": "ratio", "type": "MEASUREMENT" },
+        { "name": "totalScanned", "dataType": "INTEGER", "unit": "count", "type": "MEASUREMENT" },
+        { "name": "totalRejected", "dataType": "INTEGER", "unit": "count", "type": "MEASUREMENT" }
+      ]
+    },
+    {
+      "name": "TwinForgeAGVModel",
+      "properties": [
+        { "name": "batteryPct", "dataType": "DOUBLE", "unit": "%", "type": "MEASUREMENT" },
+        { "name": "speed", "dataType": "DOUBLE", "unit": "m/s", "type": "MEASUREMENT" },
+        { "name": "totalDistanceMeters", "dataType": "DOUBLE", "unit": "m", "type": "MEASUREMENT" }
+      ]
+    }
+  ]
+}

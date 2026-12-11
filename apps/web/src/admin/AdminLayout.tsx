@@ -27,16 +27,16 @@ const ADMIN_LINKS = [
 export const AdminLayout: React.FC = () => {
   const alerts = useFactoryStore((s) => s.alerts);
   const userSession = useFactoryStore((s) => s.userSession);
-  const dataSourceMode = useFactoryStore((s) => s.dataSourceMode);
+  const awsStatus = useFactoryStore((s) => s.awsStatus);
   const connectAwsCloud = useFactoryStore((s) => s.connectAwsCloud);
 
   const unresolvedCount = alerts.filter((a) => !a.resolved && a.severity !== 'INFO').length;
 
   useEffect(() => {
-    if (userSession.authenticated && dataSourceMode === 'AWS_DISCONNECTED') {
+    if (userSession.authenticated && awsStatus === 'DISCONNECTED') {
       connectAwsCloud();
     }
-  }, [userSession.authenticated, dataSourceMode, connectAwsCloud]);
+  }, [userSession.authenticated, awsStatus, connectAwsCloud]);
 
   return (
     <div className="flex flex-1 overflow-hidden bg-[#F4F7FB]">

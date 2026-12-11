@@ -10,5 +10,5 @@ new TwinForgeStack(app, 'TwinForgeStack', {
     region: process.env.CDK_DEFAULT_REGION ?? 'ap-south-1',
   },
   description:
-    'TwinForge 3D Smart Factory Digital Twin (IoT Core, Lambda, Step Functions, EventBridge, DynamoDB, SiteWise, TwinMaker, API Gateway, Cognito, CloudWatch, CloudFront)',
+    'TwinForge 3D Smart Factory Digital Twin (IoT Core, Lambda, Step Functions, EventBridge, DynamoDB, SiteWise, TwinMaker, API Gateway, Cognito, CloudWatch, S3)',
 });

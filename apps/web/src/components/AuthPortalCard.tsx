@@ -118,10 +118,15 @@ export const AuthPortalCard: React.FC<AuthPortalCardProps> = ({
           </h2>
 
           <div>
-            <label className="mb-1 block text-xs font-medium text-[#64748B]">
+            <label
+              htmlFor="cognito-username"
+              className="mb-1 block text-xs font-medium text-[#64748B]"
+            >
               Cognito Username / Email
             </label>
             <input
+              id="cognito-username"
+              name="username"
               type="text"
               autoComplete="username"
               value={username}
@@ -132,8 +137,15 @@ export const AuthPortalCard: React.FC<AuthPortalCardProps> = ({
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-medium text-[#64748B]">Password</label>
+            <label
+              htmlFor="cognito-password"
+              className="mb-1 block text-xs font-medium text-[#64748B]"
+            >
+              Password
+            </label>
             <input
+              id="cognito-password"
+              name="password"
               type="password"
               autoComplete="current-password"
               value={password}

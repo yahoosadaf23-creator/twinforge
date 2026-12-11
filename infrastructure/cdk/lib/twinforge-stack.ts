@@ -6,8 +6,6 @@ import { Construct } from 'constructs';
 import * as apigateway from 'aws-cdk-lib/aws-apigateway';
 import * as apigatewayv2 from 'aws-cdk-lib/aws-apigatewayv2';
 import * as apigatewayv2Integrations from 'aws-cdk-lib/aws-apigatewayv2-integrations';
-import * as cloudfront from 'aws-cdk-lib/aws-cloudfront';
-import * as origins from 'aws-cdk-lib/aws-cloudfront-origins';
 import * as cloudwatch from 'aws-cdk-lib/aws-cloudwatch';
 import * as cognito from 'aws-cdk-lib/aws-cognito';
 import * as dynamodb from 'aws-cdk-lib/aws-dynamodb';
@@ -120,7 +118,12 @@ export class TwinForgeStack extends cdk.Stack {
       EVENT_BUS_NAME: eventBus.eventBusName,
     };
 
-    const makeFn = (fnId: string, folder: string, extraEnv: Record<string, string> = {}) =>
+    const makeFn = (
+      fnId: string,
+      folder: string,
+      extraEnv: Record<string, string> = {},
+      fnOverrides: Partial<lambdaNodejs.NodejsFunctionProps> = {}
+    ) =>
       new lambdaNodejs.NodejsFunction(this, fnId, {
         runtime: lambda.Runtime.NODEJS_24_X,
         entry: path.join(lambdaRoot, folder, 'index.ts'),
@@ -132,7 +135,16 @@ export class TwinForgeStack extends cdk.Stack {
           target: 'node22',
         },
         environment: { ...commonEnv, ...extraEnv },
+        ...fnOverrides,
       });
+
+    const simulatorRunnerName = 'TwinForge-SimulatorRunner';
+    const simulatorRunnerArn = cdk.Stack.of(this).formatArn({
+      service: 'lambda',
+      resource: 'function',
+      arnFormat: cdk.ArnFormat.COLON_RESOURCE_NAME,
+      resourceName: simulatorRunnerName,
+    });
 
     // 4. Lambda Functions
     const colorDetectFn = makeFn('ColorDetectLambda', 'color-detect');
@@ -140,10 +152,34 @@ export class TwinForgeStack extends cdk.Stack {
     const routeEnergyFn = makeFn('RouteEnergyLambda', 'route-energy');
     const dispatchTruckFn = makeFn('DispatchTruckLambda', 'dispatch-truck');
     const failureHandlerFn = makeFn('FailureHandlerLambda', 'failure-handler');
-    const commandHandlerFn = makeFn('CommandHandlerLambda', 'command-handler');
+    const commandHandlerFn = makeFn(
+      'CommandHandlerLambda',
+      'command-handler',
+      {
+        SIMULATOR_RUNNER_FN: simulatorRunnerName,
+      },
+      {
+        memorySize: 256,
+      }
+    );
     const telemetryIngestFn = makeFn('TelemetryIngestLambda', 'telemetry-ingest');
-    const wsConnectionFn = makeFn('WsConnectionLambda', 'ws-connection');
+    const wsConnectionFn = makeFn('WsConnectionLambda', 'ws-connection', {
+      SIMULATOR_RUNNER_FN: simulatorRunnerName,
+    });
     const twinMakerConnectorFn = makeFn('TwinMakerConnectorLambda', 'twinmaker-connector');
+    const simulatorRunnerFn = makeFn(
+      'SimulatorRunnerLambda',
+      'simulator-runner',
+      {
+        CHUNK_DURATION_MS: '240000',
+        TICK_INTERVAL_MS: '1000',
+      },
+      {
+        functionName: simulatorRunnerName,
+        timeout: cdk.Duration.minutes(6),
+        memorySize: 256,
+      }
+    );
 
     boxesTable.grantReadWriteData(colorDetectFn);
     boxesTable.grantReadWriteData(batchManagerFn);
@@ -153,17 +189,32 @@ export class TwinForgeStack extends cdk.Stack {
     batchesTable.grantReadData(commandHandlerFn);
     missionsTable.grantReadWriteData(dispatchTruckFn);
     stateTable.grantReadWriteData(telemetryIngestFn);
-    stateTable.grantReadData(commandHandlerFn);
+    stateTable.grantReadWriteData(commandHandlerFn);
+    stateTable.grantReadData(wsConnectionFn);
+    stateTable.grantReadWriteData(simulatorRunnerFn);
     stateTable.grantReadData(routeEnergyFn);
     stateTable.grantReadData(twinMakerConnectorFn);
+    configTable.grantReadWriteData(commandHandlerFn);
+    configTable.grantReadData(wsConnectionFn);
+    configTable.grantReadWriteData(simulatorRunnerFn);
     auditTable.grantReadWriteData(commandHandlerFn);
     auditTable.grantReadWriteData(failureHandlerFn);
     wsConnectionsTable.grantReadWriteData(wsConnectionFn);
     wsConnectionsTable.grantReadWriteData(telemetryIngestFn);
+    wsConnectionsTable.grantReadWriteData(simulatorRunnerFn);
 
     eventBus.grantPutEventsTo(colorDetectFn);
     eventBus.grantPutEventsTo(batchManagerFn);
     eventBus.grantPutEventsTo(telemetryIngestFn);
+    eventBus.grantPutEventsTo(simulatorRunnerFn);
+
+    const invokeSimulatorPolicy = new iam.PolicyStatement({
+      actions: ['lambda:InvokeFunction'],
+      resources: [simulatorRunnerArn],
+    });
+    commandHandlerFn.addToRolePolicy(invokeSimulatorPolicy);
+    wsConnectionFn.addToRolePolicy(invokeSimulatorPolicy);
+    simulatorRunnerFn.addToRolePolicy(invokeSimulatorPolicy);
 
     for (const fn of [dispatchTruckFn, failureHandlerFn, commandHandlerFn]) {
       fn.addToRolePolicy(
@@ -266,6 +317,19 @@ export class TwinForgeStack extends cdk.Stack {
       apiV1.addResource(resName).addMethod(method, cmdIntegration, authOpts);
     }
 
+    const gatewayCorsHeaders = {
+      'Access-Control-Allow-Origin': "'*'",
+      'Access-Control-Allow-Headers': "'Content-Type,Authorization'",
+    };
+    restApi.addGatewayResponse('Default4xxCors', {
+      type: apigateway.ResponseType.DEFAULT_4XX,
+      responseHeaders: gatewayCorsHeaders,
+    });
+    restApi.addGatewayResponse('Default5xxCors', {
+      type: apigateway.ResponseType.DEFAULT_5XX,
+      responseHeaders: gatewayCorsHeaders,
+    });
+
     const wsApi = new apigatewayv2.WebSocketApi(this, 'TwinForgeWsApi', {
       apiName: 'TwinForgeWsApi',
       connectRouteOptions: {
@@ -282,6 +346,8 @@ export class TwinForgeStack extends cdk.Stack {
     });
     telemetryIngestFn.addEnvironment('WS_MANAGEMENT_ENDPOINT', wsStage.callbackUrl);
     wsApi.grantManageConnections(telemetryIngestFn);
+    simulatorRunnerFn.addEnvironment('WS_MANAGEMENT_ENDPOINT', wsStage.callbackUrl);
+    wsApi.grantManageConnections(simulatorRunnerFn);
 
     // 9. S3 + AWS IoT TwinMaker Workspace, Component Type & Entities (Phase 5 & 6)
     const twinAssetsBucket = new s3.Bucket(this, 'TwinMakerAssetsBucket', {
@@ -410,29 +476,21 @@ export class TwinForgeStack extends cdk.Stack {
       evaluationPeriods: 1,
     });
 
-    // 11. Phase 6: S3 Web Hosting Bucket (+ optional CloudFront CDN via `-c enableCloudFront=true`)
+    // 11. Phase 6: S3 Static Website Hosting Bucket (SPA fallback to index.html)
     const webHostingBucket = new s3.Bucket(this, 'TwinForgeWebBucket', {
       encryption: s3.BucketEncryption.S3_MANAGED,
-      blockPublicAccess: s3.BlockPublicAccess.BLOCK_ALL,
+      websiteIndexDocument: 'index.html',
+      websiteErrorDocument: 'index.html',
+      publicReadAccess: true,
+      blockPublicAccess: new s3.BlockPublicAccess({
+        blockPublicAcls: true,
+        ignorePublicAcls: true,
+        blockPublicPolicy: false,
+        restrictPublicBuckets: false,
+      }),
       removalPolicy: cdk.RemovalPolicy.DESTROY,
       autoDeleteObjects: true,
     });
-
-    let webDistributionUrl = `s3://${webHostingBucket.bucketName}`;
-    if (this.node.tryGetContext('enableCloudFront') === 'true') {
-      const webDistribution = new cloudfront.Distribution(this, 'TwinForgeWebCdn', {
-        defaultRootObject: 'index.html',
-        defaultBehavior: {
-          origin: origins.S3BucketOrigin.withOriginAccessControl(webHostingBucket),
-          viewerProtocolPolicy: cloudfront.ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
-        },
-        errorResponses: [
-          { httpStatus: 403, responseHttpStatus: 200, responsePagePath: '/index.html' },
-          { httpStatus: 404, responseHttpStatus: 200, responsePagePath: '/index.html' },
-        ],
-      });
-      webDistributionUrl = `https://${webDistribution.distributionDomainName}`;
-    }
 
     // Stack Outputs for apps/web/.env & deployment
     new cdk.CfnOutput(this, 'ApiBaseUrl', { value: restApi.url.replace(/\/$/, '') });
@@ -442,6 +500,7 @@ export class TwinForgeStack extends cdk.Stack {
     new cdk.CfnOutput(this, 'TwinMakerWorkspaceId', { value: workspace.workspaceId });
     new cdk.CfnOutput(this, 'TwinMakerAssetsBucketName', { value: twinAssetsBucket.bucketName });
     new cdk.CfnOutput(this, 'WebHostingBucketName', { value: webHostingBucket.bucketName });
-    new cdk.CfnOutput(this, 'WebHostingEndpoint', { value: webDistributionUrl });
+    new cdk.CfnOutput(this, 'WebHostingEndpoint', { value: webHostingBucket.bucketWebsiteUrl });
+    new cdk.CfnOutput(this, 'SimulatorRunnerFunctionName', { value: simulatorRunnerName });
   }
 }

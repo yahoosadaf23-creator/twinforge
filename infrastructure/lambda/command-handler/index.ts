@@ -1,11 +1,15 @@
 import type { BatchEntity, SimulationCommand } from '@twinforge/shared-types';
+import { DeviceShadowManager, FactorySimulationEngine } from '@twinforge/sim-engine';
 import {
   createRuntimeDynamoDbPort,
   createRuntimeIoTDataPort,
+  createRuntimeLambdaInvokePort,
   getAwsTableConfig,
   type DynamoDbPort,
   type IoTDataPort,
+  type LambdaInvokePort,
 } from '../shared/awsClients';
+import { enqueueSimulatorCommand, wakeSimulatorIfIdle } from '../shared/simulatorControl';
 
 export interface ApiGatewayHttpEvent {
   httpMethod: string;
@@ -104,7 +108,7 @@ function respond(statusCode: number, payload: unknown): ApiGatewayHttpResult {
 
 export async function handleApiCommand(
   event: ApiGatewayHttpEvent,
-  deps?: { ddb?: DynamoDbPort; iot?: IoTDataPort }
+  deps?: { ddb?: DynamoDbPort; iot?: IoTDataPort; runner?: LambdaInvokePort }
 ): Promise<ApiGatewayHttpResult> {
   if (event.httpMethod === 'OPTIONS') {
     return { statusCode: 204, headers: CORS_HEADERS, body: '' };
@@ -113,6 +117,9 @@ export async function handleApiCommand(
   const cfg = getAwsTableConfig();
   const ddb = deps?.ddb ?? (await createRuntimeDynamoDbPort());
   const iot = deps?.iot ?? (await createRuntimeIoTDataPort());
+  const runnerFn = process.env.SIMULATOR_RUNNER_FN;
+  const runner =
+    deps?.runner ?? (runnerFn ? await createRuntimeLambdaInvokePort() : undefined);
   const caller = resolveCallerRole(event);
 
   if (event.httpMethod === 'GET' && event.path.endsWith('/api/v1/state')) {
@@ -121,6 +128,23 @@ export async function handleApiCommand(
     });
     const batches = await ddb.scanItems<BatchEntity & Record<string, unknown>>(cfg.batchesTable, 50);
     if (!stateItem?.snapshot) {
+      if (runnerFn) {
+        const engine = new FactorySimulationEngine();
+        const initialSnapshot = engine.getSnapshot();
+        const initialShadows = new DeviceShadowManager(initialSnapshot).getAll();
+        await ddb.putItem(cfg.stateTable, {
+          factoryId: 'twinforge-main',
+          snapshot: initialSnapshot,
+          shadows: initialShadows,
+          updatedAt: Date.now(),
+        });
+        return respond(200, {
+          snapshot: initialSnapshot,
+          shadows: initialShadows,
+          batches,
+          mqttMode: 'AWS_IOT_CORE_TLS',
+        });
+      }
       return respond(404, {
         error: 'No factory telemetry snapshot recorded in DynamoDB yet. Connect edge IoT device.',
       });
@@ -178,6 +202,17 @@ export async function handleApiCommand(
     }
 
     await iot.publish('twinforge/commands/factory', cmd as unknown as Record<string, unknown>);
+
+    if (runnerFn || deps?.runner) {
+      await enqueueSimulatorCommand(ddb, cfg.configTable, cmd);
+      await wakeSimulatorIfIdle({
+        ddb,
+        runner,
+        configTable: cfg.configTable,
+        runnerFunctionName: runnerFn ?? 'TwinForge-SimulatorRunner',
+        reason: `COMMAND:${cmd.type}`,
+      });
+    }
 
     return respond(202, {
       ok: true,

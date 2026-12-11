@@ -3,6 +3,12 @@ import type { AwsFactoryEvent } from '@twinforge/shared-types';
 export interface DynamoDbPort {
   getItem<T extends Record<string, unknown>>(tableName: string, key: Record<string, unknown>): Promise<T | null>;
   putItem(tableName: string, item: Record<string, unknown>): Promise<void>;
+  acquireLease?(
+    tableName: string,
+    configKey: string,
+    ownerId: string,
+    ttlMs: number
+  ): Promise<boolean>;
   updateItem(
     tableName: string,
     key: Record<string, unknown>,
@@ -44,6 +50,10 @@ export interface SiteWisePort {
 
 export interface ApiGatewayWsPort {
   postToConnection(connectionId: string, data: Record<string, unknown>): Promise<void>;
+}
+
+export interface LambdaInvokePort {
+  invokeAsync(functionName: string, payload?: Record<string, unknown>): Promise<void>;
 }
 
 export interface AwsTableConfig {
@@ -89,6 +99,34 @@ export async function createRuntimeDynamoDbPort(region = process.env.AWS_REGION 
     },
     async putItem(tableName: string, item: Record<string, unknown>) {
       await doc.send(new lib.PutCommand({ TableName: tableName, Item: item }));
+    },
+    async acquireLease(tableName: string, configKey: string, ownerId: string, ttlMs: number) {
+      const now = Date.now();
+      try {
+        await doc.send(
+          new lib.PutCommand({
+            TableName: tableName,
+            Item: {
+              configKey,
+              ownerId,
+              expiresAtMs: now + ttlMs,
+              updatedAtMs: now,
+            },
+            ConditionExpression:
+              'attribute_not_exists(configKey) OR expiresAtMs < :now OR ownerId = :ownerId',
+            ExpressionAttributeValues: {
+              ':now': now,
+              ':ownerId': ownerId,
+            },
+          })
+        );
+        return true;
+      } catch (err) {
+        if ((err as { name?: string }).name === 'ConditionalCheckFailedException') {
+          return false;
+        }
+        throw err;
+      }
     },
     async updateItem(tableName, key, updateExpression, expressionAttributeValues, expressionAttributeNames) {
       await doc.send(
@@ -236,6 +274,25 @@ export async function createRuntimeWsPort(
         new sdk.PostToConnectionCommand({
           ConnectionId: connectionId,
           Data: Buffer.from(JSON.stringify(data), 'utf-8'),
+        })
+      );
+    },
+  };
+}
+
+export async function createRuntimeLambdaInvokePort(
+  region = process.env.AWS_REGION ?? 'us-east-1'
+): Promise<LambdaInvokePort> {
+  const sdk = await import('@aws-sdk/client-lambda');
+
+  const client = new sdk.LambdaClient({ region });
+  return {
+    async invokeAsync(functionName, payload = {}) {
+      await client.send(
+        new sdk.InvokeCommand({
+          FunctionName: functionName,
+          InvocationType: 'Event',
+          Payload: Buffer.from(JSON.stringify(payload), 'utf-8'),
         })
       );
     },

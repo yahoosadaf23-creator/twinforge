@@ -259,10 +259,20 @@ const initialSession =
     ? loadPersistedCognitoSession() ?? createUnauthenticatedSession()
     : createUnauthenticatedSession();
 
+const SLIDER_COMMAND_TYPES = new Set<SimulationCommand['type']>([
+  'CONVEYOR_SET_SPEED',
+  'SIM_SET_SPAWN_INTERVAL',
+  'SIM_SET_COLOR_DIST',
+  'TRUCK_SET_CAPACITY',
+  'TRUCK_SET_CHARGING_THRESHOLD',
+  'TRUCK_SET_BATTERY',
+]);
+
 export const useFactoryStore = create<FactoryStoreState>((set, get) => {
   awsFactoryAdapter.setTokenProvider(() => get().userSession.idToken);
+  const sliderTimers = new Map<string, ReturnType<typeof setTimeout>>();
 
-  const sendCommand = async (cmd: SimulationCommand): Promise<void> => {
+  const dispatchCommandNow = async (cmd: SimulationCommand): Promise<void> => {
     const state = get();
     if (!state.userSession.authenticated) {
       set({
@@ -311,6 +321,22 @@ export const useFactoryStore = create<FactoryStoreState>((set, get) => {
         ].slice(0, 40),
       }));
     }
+  };
+
+  const sendCommand = async (cmd: SimulationCommand): Promise<void> => {
+    if (!SLIDER_COMMAND_TYPES.has(cmd.type)) {
+      await dispatchCommandNow(cmd);
+      return;
+    }
+    const existing = sliderTimers.get(cmd.type);
+    if (existing) {
+      clearTimeout(existing);
+    }
+    const timer = setTimeout(() => {
+      sliderTimers.delete(cmd.type);
+      void dispatchCommandNow(cmd);
+    }, 180);
+    sliderTimers.set(cmd.type, timer);
   };
 
   return {
@@ -363,6 +389,11 @@ export const useFactoryStore = create<FactoryStoreState>((set, get) => {
     mqttLogs: [],
 
     connectAwsCloud: () => {
+      const currentStatus = get().awsStatus;
+      if (currentStatus === 'CONNECTING' || currentStatus === 'CONNECTED') {
+        return;
+      }
+
       const configError = getAwsConfigError();
       if (configError) {
         set({
@@ -454,6 +485,10 @@ export const useFactoryStore = create<FactoryStoreState>((set, get) => {
     },
 
     logoutUser: () => {
+      for (const timer of sliderTimers.values()) {
+        clearTimeout(timer);
+      }
+      sliderTimers.clear();
       clearPersistedCognitoSession();
       awsFactoryAdapter.disconnect();
       set({

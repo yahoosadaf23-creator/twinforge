@@ -10,16 +10,17 @@ import { getAwsEndpointConfig } from '../services/factoryAdapter';
 
 export const FactoryPage: React.FC = () => {
   const dataSourceMode = useFactoryStore((s) => s.dataSourceMode);
+  const awsStatus = useFactoryStore((s) => s.awsStatus);
   const awsError = useFactoryStore((s) => s.awsError);
   const userSession = useFactoryStore((s) => s.userSession);
   const connectAwsCloud = useFactoryStore((s) => s.connectAwsCloud);
   const hasAwsConfig = Boolean(getAwsEndpointConfig());
 
   useEffect(() => {
-    if (userSession.authenticated && hasAwsConfig && dataSourceMode === 'AWS_DISCONNECTED') {
+    if (userSession.authenticated && hasAwsConfig && awsStatus === 'DISCONNECTED') {
       connectAwsCloud();
     }
-  }, [userSession.authenticated, hasAwsConfig, dataSourceMode, connectAwsCloud]);
+  }, [userSession.authenticated, hasAwsConfig, awsStatus, connectAwsCloud]);
 
   return (
     <main className="flex flex-1 flex-col gap-3 overflow-hidden bg-[#F4F7FB] p-3.5">

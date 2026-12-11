@@ -8,11 +8,15 @@ import { handleFailure } from '../lambda/failure-handler/index';
 import { handleApiCommand } from '../lambda/command-handler/index';
 import { handleTelemetryIngest } from '../lambda/telemetry-ingest/index';
 import { handleTwinMakerQuery } from '../lambda/twinmaker-connector/index';
+import { runSimulatorChunk } from '../lambda/simulator-runner/index';
+import { handleWsConnection } from '../lambda/ws-connection/index';
+import { enqueueSimulatorCommand } from '../lambda/shared/simulatorControl';
 import type {
   ApiGatewayWsPort,
   DynamoDbPort,
   EventBridgePort,
   IoTDataPort,
+  LambdaInvokePort,
   SiteWisePort,
 } from '../lambda/shared/awsClients';
 
@@ -23,6 +27,7 @@ function createMemoryPorts() {
   const iotPublishes: Array<{ topic: string; payload: Record<string, unknown> }> = [];
   const siteWiseWrites: Array<{ assetId: string; propertyId: string; value: unknown }> = [];
   const wsMessages: Array<{ connectionId: string; data: Record<string, unknown> }> = [];
+  const lambdaInvocations: Array<{ functionName: string; payload?: Record<string, unknown> }> = [];
 
   const keyFor = (item: Record<string, unknown>) =>
     String(
@@ -30,6 +35,7 @@ function createMemoryPorts() {
         item.batchId ??
         item.missionId ??
         item.factoryId ??
+        item.configKey ??
         item.auditId ??
         item.connectionId ??
         'default'
@@ -97,17 +103,25 @@ function createMemoryPorts() {
     },
   };
 
+  const lambdaInvoke: LambdaInvokePort = {
+    async invokeAsync(functionName, payload) {
+      lambdaInvocations.push({ functionName, payload });
+    },
+  };
+
   return {
     ddb,
     eb,
     iot,
     siteWise,
     ws,
+    lambdaInvoke,
     events,
     shadowUpdates,
     iotPublishes,
     siteWiseWrites,
     wsMessages,
+    lambdaInvocations,
   };
 }
 
@@ -270,5 +284,65 @@ describe('TwinForge AWS Lambda & Step Functions Handlers', () => {
       ports
     );
     expect(twinRes.propertyValues.batteryPct).toBe(82);
+  });
+
+  it('runs chunked Lambda simulator with DynamoDB lease, WS broadcast, and auto-stop', async () => {
+    const ports = createMemoryPorts();
+    await ports.ddb.putItem('TwinForge_WsConnections', { connectionId: 'ws-viewer-1' });
+    await enqueueSimulatorCommand(ports.ddb, 'TwinForge_FactoryConfig', { type: 'SIM_START' });
+
+    const res = await runSimulatorChunk(
+      {
+        runnerId: 'test-runner-1',
+        chunkDurationMs: 25,
+        tickIntervalMs: 10,
+        handoffEnabled: false,
+      },
+      {
+        ...ports,
+        sleepFn: () => new Promise((resolve) => setTimeout(resolve, 10)),
+      }
+    );
+
+    expect(res.acquired).toBe(true);
+    expect(res.commandsApplied).toBe(1);
+    expect(res.ticks).toBeGreaterThan(0);
+    expect(res.finalRunState).toBe('RUNNING');
+    expect(ports.wsMessages.length).toBeGreaterThan(0);
+    expect(ports.wsMessages[0]?.data.type).toBe('STATE_UPDATE');
+
+    // Lease should be released after chunk completes so next wake-up can acquire it
+    const leaseAfter = await ports.ddb.getItem('TwinForge_FactoryConfig', {
+      configKey: 'simulator-lease',
+    });
+    expect(leaseAfter).toBeNull();
+  });
+
+  it('auto-wakes simulator on command and WebSocket reconnect when idle', async () => {
+    const ports = createMemoryPorts();
+    const cmdRes = await handleApiCommand(
+      {
+        httpMethod: 'POST',
+        path: '/api/v1/commands',
+        body: JSON.stringify({ type: 'SIM_START' }),
+        requestContext: { authorizer: { claims: { 'cognito:username': 'op1', 'cognito:groups': ['OPERATOR'] } } },
+      },
+      { ddb: ports.ddb, iot: ports.iot, runner: ports.lambdaInvoke }
+    );
+    expect(cmdRes.statusCode).toBe(202);
+    expect(ports.lambdaInvocations.length).toBe(1);
+    expect(ports.lambdaInvocations[0]?.payload?.reason).toBe('COMMAND:SIM_START');
+
+    await ports.ddb.putItem('TwinForge_FactoryState', {
+      factoryId: 'twinforge-main',
+      snapshot: { runState: 'RUNNING' },
+    });
+    const wsRes = await handleWsConnection(
+      { requestContext: { connectionId: 'ws-2', routeKey: '$connect' } },
+      { ddb: ports.ddb, runner: ports.lambdaInvoke }
+    );
+    expect(wsRes.statusCode).toBe(200);
+    expect(ports.lambdaInvocations.length).toBe(2);
+    expect(ports.lambdaInvocations[1]?.payload?.reason).toBe('WS_CONNECT');
   });
 });

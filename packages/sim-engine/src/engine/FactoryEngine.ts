@@ -229,6 +229,44 @@ export class FactorySimulationEngine {
     return this.state;
   }
 
+  /**
+   * Restores engine state from a persisted DynamoDB snapshot across serverless Lambda chunks.
+   */
+  hydrateSnapshot(snapshot: FactorySnapshot): void {
+    this.state = {
+      ...snapshot,
+      boxes: snapshot.boxes.map((b) => ({
+        ...b,
+        position: { ...b.position },
+        sampledRgb: b.sampledRgb ? { ...b.sampledRgb } : null,
+      })),
+      obstacles: snapshot.obstacles.map((o) => ({ ...o, position: { ...o.position } })),
+      deliveryHistory: [...snapshot.deliveryHistory],
+      telemetryHistory: [...snapshot.telemetryHistory],
+      alerts: [...snapshot.alerts],
+    };
+
+    let maxBoxNum = this.state.metrics.totalGenerated ?? 0;
+    for (const b of this.state.boxes) {
+      const m = /^BOX-(\d+)$/.exec(b.id);
+      if (m) maxBoxNum = Math.max(maxBoxNum, Number(m[1]));
+    }
+    for (const d of this.state.deliveryHistory) {
+      const m = /^BOX-(\d+)$/.exec(d.boxId);
+      if (m) maxBoxNum = Math.max(maxBoxNum, Number(m[1]));
+    }
+    this.boxCounter = maxBoxNum;
+
+    let maxAlertNum = 0;
+    for (const a of this.state.alerts) {
+      const m = /^sim-alert-(\d+)$/.exec(a.id);
+      if (m) maxAlertNum = Math.max(maxAlertNum, Number(m[1]));
+    }
+    this.alertSeq = maxAlertNum + 1;
+    this.lastSampleSimSec = Math.floor(this.state.simTimeSec);
+    this.rng = new SeededRng((this.state.seed || DEFAULT_SEED) + Math.floor(this.state.simTimeSec * 10));
+  }
+
   setRunState(runState: SimulationRunState): void {
     this.state = { ...this.state, runState };
   }

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Text } from '@react-three/drei';
+import { Label3D as Text } from './Label3D';
 import { useFactoryStore } from '../store/useFactoryStore';
 import { CHARGING_STATION_POS, CONTROL_STATION_POS } from '../store/factoryLayout';
 

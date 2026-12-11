@@ -1,5 +1,5 @@
 import React from 'react';
-import { Text } from '@react-three/drei';
+import { Label3D as Text } from './Label3D';
 import { useFactoryStore } from '../store/useFactoryStore';
 import { STORAGE_ZONE_CONFIG } from '../store/factoryLayout';
 import { BOX_COLOR_HEX } from '../services/seededRng';

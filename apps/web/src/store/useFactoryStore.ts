@@ -13,6 +13,7 @@ import type {
   DeviceShadowDocument,
   FactoryAlert,
   FactoryMetrics,
+  FactorySnapshot,
   FaultType,
   LoaderState,
   MqttMessageLog,
@@ -28,6 +29,7 @@ import type {
   UserSession,
   ZoneId,
 } from '@twinforge/shared-types';
+import { FactorySimulationEngine } from '@twinforge/sim-engine';
 import {
   CHARGING_STATION_POS,
   CONTROL_STATION_POS,
@@ -209,9 +211,12 @@ export interface FactoryStoreState {
   shadows: Record<string, DeviceShadowDocument>;
   mqttLogs: MqttMessageLog[];
 
-  // AWS Connection & Auth Actions
+  // Connection, Auth & Dual-Mode Actions
   connectAwsCloud: () => void;
   disconnectAwsCloud: () => void;
+  enterLocalDemo: (role: UserSession['role'], username?: string) => void;
+  switchToLocalSimulation: () => void;
+  stepSimulation: (deltaSec: number) => void;
   applyAwsStateUpdate: (msg: AwsStateMessage) => void;
   dispatchAwsCommand: (cmd: SimulationCommand) => Promise<void>;
   signInCognito: (username: string, password: string) => Promise<UserSession>;
@@ -268,6 +273,41 @@ const SLIDER_COMMAND_TYPES = new Set<SimulationCommand['type']>([
   'TRUCK_SET_BATTERY',
 ]);
 
+let localEngine: FactorySimulationEngine | null = null;
+
+function getLocalEngine(): FactorySimulationEngine {
+  if (!localEngine) {
+    localEngine = new FactorySimulationEngine();
+  }
+  return localEngine;
+}
+
+function extractSnapshotPatch(snap: FactorySnapshot) {
+  return {
+    runState: snap.runState,
+    speedMultiplier: snap.speedMultiplier,
+    simTimeSec: snap.simTimeSec,
+    seed: snap.seed,
+    autoSpawnEnabled: snap.autoSpawnEnabled,
+    spawnIntervalSec: snap.spawnIntervalSec,
+    colorDistribution: snap.colorDistribution,
+    conveyor: snap.conveyor,
+    scanner: snap.scanner,
+    loader: snap.loader,
+    truck: snap.truck,
+    zones: snap.zones,
+    chargingStation: snap.chargingStation,
+    controlStation: snap.controlStation,
+    boxes: snap.boxes,
+    batches: snap.batches ?? [],
+    obstacles: snap.obstacles,
+    deliveryHistory: snap.deliveryHistory,
+    telemetryHistory: snap.telemetryHistory,
+    alerts: snap.alerts,
+    metrics: snap.metrics,
+  };
+}
+
 export const useFactoryStore = create<FactoryStoreState>((set, get) => {
   awsFactoryAdapter.setTokenProvider(() => get().userSession.idToken);
   const sliderTimers = new Map<string, ReturnType<typeof setTimeout>>();
@@ -276,10 +316,19 @@ export const useFactoryStore = create<FactoryStoreState>((set, get) => {
     const state = get();
     if (!state.userSession.authenticated) {
       set({
-        awsError: 'Sign in via Amazon Cognito before issuing factory commands.',
+        awsError:
+          'Sign in via Amazon Cognito or launch Offline Local Demo before issuing factory commands.',
       });
       return;
     }
+
+    if (state.dataSourceMode === 'LOCAL_MOCK') {
+      const engine = getLocalEngine();
+      engine.applyCommand(cmd);
+      set(extractSnapshotPatch(engine.getSnapshot()));
+      return;
+    }
+
     const configError = getAwsConfigError();
     if (configError || state.dataSourceMode !== 'AWS_CONNECTED') {
       const reason =
@@ -431,33 +480,80 @@ export const useFactoryStore = create<FactoryStoreState>((set, get) => {
       });
     },
 
+    enterLocalDemo: (role, username) => {
+      for (const timer of sliderTimers.values()) {
+        clearTimeout(timer);
+      }
+      sliderTimers.clear();
+      clearPersistedCognitoSession();
+      awsFactoryAdapter.disconnect();
+      localEngine = new FactorySimulationEngine();
+      const snap = localEngine.getSnapshot();
+      const defaultName =
+        role === 'ADMIN'
+          ? 'local.admin'
+          : role === 'OPERATOR'
+          ? 'local.operator'
+          : 'local.viewer';
+      set({
+        ...extractSnapshotPatch(snap),
+        dataSourceMode: 'LOCAL_MOCK',
+        awsStatus: 'DISCONNECTED',
+        awsError: null,
+        mqttMode: null,
+        shadows: {},
+        mqttLogs: [],
+        userSession: {
+          username: username ?? defaultName,
+          role,
+          authProvider: 'LOCAL_DEMO',
+          authenticated: true,
+        },
+        alerts: [
+          {
+            id: `alert-local-boot-${Date.now()}`,
+            timestamp: Date.now(),
+            source: 'LOCAL_SIMULATOR',
+            severity: 'INFO' as const,
+            message:
+              'Offline Local Simulation mode active. Running FactorySimulationEngine in-browser (not connected to AWS Cloud).',
+            resolved: false,
+          },
+          ...snap.alerts,
+        ].slice(0, 50),
+      });
+    },
+
+    switchToLocalSimulation: () => {
+      awsFactoryAdapter.disconnect();
+      const engine = getLocalEngine();
+      set({
+        ...extractSnapshotPatch(engine.getSnapshot()),
+        dataSourceMode: 'LOCAL_MOCK',
+        awsStatus: 'DISCONNECTED',
+        awsError: null,
+        mqttMode: null,
+      });
+    },
+
+    stepSimulation: (deltaSec) => {
+      const state = get();
+      if (state.dataSourceMode !== 'LOCAL_MOCK' || state.runState !== 'RUNNING') {
+        return;
+      }
+      const engine = getLocalEngine();
+      engine.step(deltaSec);
+      set(extractSnapshotPatch(engine.getSnapshot()));
+    },
+
     applyAwsStateUpdate: (msg) => {
       const snap = msg.snapshot;
       set({
+        ...extractSnapshotPatch(snap),
         dataSourceMode: 'AWS_CONNECTED',
         awsStatus: 'CONNECTED',
         awsError: null,
-        runState: snap.runState,
-        speedMultiplier: snap.speedMultiplier,
-        simTimeSec: snap.simTimeSec,
-        seed: snap.seed,
-        autoSpawnEnabled: snap.autoSpawnEnabled,
-        spawnIntervalSec: snap.spawnIntervalSec,
-        colorDistribution: snap.colorDistribution,
-        conveyor: snap.conveyor,
-        scanner: snap.scanner,
-        loader: snap.loader,
-        truck: snap.truck,
-        zones: snap.zones,
-        chargingStation: snap.chargingStation,
-        controlStation: snap.controlStation,
-        boxes: snap.boxes,
         batches: msg.batches ?? snap.batches ?? [],
-        obstacles: snap.obstacles,
-        deliveryHistory: snap.deliveryHistory,
-        telemetryHistory: snap.telemetryHistory,
-        alerts: snap.alerts,
-        metrics: snap.metrics,
         shadows: msg.shadows ?? {},
         mqttMode: msg.mqttMode ?? 'AWS_IOT_CORE_TLS',
         mqttLogs: msg.mqttLogs ?? [],
@@ -489,12 +585,15 @@ export const useFactoryStore = create<FactoryStoreState>((set, get) => {
         clearTimeout(timer);
       }
       sliderTimers.clear();
+      localEngine = null;
       clearPersistedCognitoSession();
       awsFactoryAdapter.disconnect();
       set({
         userSession: createUnauthenticatedSession(),
         dataSourceMode: 'AWS_DISCONNECTED',
         awsStatus: 'DISCONNECTED',
+        awsError: null,
+        mqttMode: null,
       });
     },
 

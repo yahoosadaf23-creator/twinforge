@@ -27,6 +27,7 @@ export const AdminSettingsPage: React.FC = () => {
   const setSeed = useFactoryStore((s) => s.setSeed);
   const connectAwsCloud = useFactoryStore((s) => s.connectAwsCloud);
   const disconnectAwsCloud = useFactoryStore((s) => s.disconnectAwsCloud);
+  const switchToLocalSimulation = useFactoryStore((s) => s.switchToLocalSimulation);
 
   const [seedInput, setSeedInput] = useState(String(seed));
   const canEdit = getRolePermissions(userSession.role).canEditSettings;
@@ -81,7 +82,15 @@ export const AdminSettingsPage: React.FC = () => {
             </p>
           </div>
 
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              disabled={!canEdit || dataSourceMode === 'LOCAL_MOCK'}
+              onClick={switchToLocalSimulation}
+              className="rounded-xl border border-blue-200 bg-blue-50 px-3.5 py-2 text-xs font-semibold text-[#2563EB] hover:bg-blue-100 disabled:opacity-50"
+            >
+              Use Local Simulation
+            </button>
             <button
               type="button"
               disabled={!canEdit || dataSourceMode === 'AWS_DISCONNECTED'}
@@ -260,7 +269,7 @@ export const AdminSettingsPage: React.FC = () => {
             </div>
           </div>
           <p className="text-[11px] text-[#64748B]">
-            Commands route via Amazon API Gateway → AWS Lambda → AWS IoT Core Shadows & Step Functions. Local mock fallbacks are disabled.
+            In AWS_CONNECTED mode, commands route via Amazon API Gateway → AWS Lambda → AWS IoT Core Shadows & Step Functions. In LOCAL_MOCK mode, commands execute deterministically inside the in-browser FactorySimulationEngine.
           </p>
         </div>
       </div>

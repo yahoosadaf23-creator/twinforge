@@ -1,6 +1,6 @@
 import React, { useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { Text } from '@react-three/drei';
+import { Label3D as Text } from './Label3D';
 import type * as THREE from 'three';
 import { useFactoryStore } from '../store/useFactoryStore';
 import {

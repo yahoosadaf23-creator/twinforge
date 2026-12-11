@@ -1,5 +1,6 @@
 import React, { useMemo } from 'react';
-import { Line, Text } from '@react-three/drei';
+import { Line } from '@react-three/drei';
+import { Label3D as Text } from './Label3D';
 import {
   AGV_AISLE_PATHS,
   WAREHOUSE_DIMENSIONS,

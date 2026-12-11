@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Cloud, ExternalLink, LogIn, ShieldAlert } from 'lucide-react';
+import { ArrowRight, Cloud, Cpu, ExternalLink, LogIn, Play, ShieldAlert } from 'lucide-react';
 import type { UserRole } from '../admin/rbac';
 import {
   getCognitoConfig,
@@ -38,7 +38,14 @@ export const AuthPortalCard: React.FC<AuthPortalCardProps> = ({
 }) => {
   const userSession = useFactoryStore((s) => s.userSession);
   const signInCognito = useFactoryStore((s) => s.signInCognito);
+  const enterLocalDemo = useFactoryStore((s) => s.enterLocalDemo);
   const logoutUser = useFactoryStore((s) => s.logoutUser);
+
+  const handleLocalDemo = (role: UserRole) => {
+    setError('');
+    enterLocalDemo(role);
+    onSuccessRedirect(role);
+  };
 
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
@@ -220,10 +227,56 @@ export const AuthPortalCard: React.FC<AuthPortalCardProps> = ({
                 Cognito Configuration Required
               </p>
               <p className="text-[11px]">
-                {cognitoConfigError} Mock credentials and local bypass logins are permanently disabled.
+                {cognitoConfigError} Real AWS Cloud control stays disabled unless AWS Cognito and API Gateway are configured.
               </p>
             </div>
           )}
+
+          {/* Offline Local Simulation Mode (Strictly Separated from AWS Cloud) */}
+          <div className="space-y-2.5 rounded-xl border border-blue-200 bg-blue-50/60 p-3.5">
+            <div className="flex items-center justify-between gap-2">
+              <p className="flex items-center gap-1.5 text-xs font-bold text-[#172B4D]">
+                <Cpu className="h-4 w-4 text-[#2563EB]" />
+                Offline Local Simulation Mode
+              </p>
+              <span className="rounded-md border border-blue-200 bg-white px-2 py-0.5 font-mono text-[10px] font-semibold text-[#2563EB]">
+                NO AWS REQUIRED
+              </span>
+            </div>
+            <p className="text-[11px] text-[#64748B]">
+              Run the complete 3D factory, RGB scanner, A* autonomous truck, and inventory engine locally in-browser for live offline demos.
+            </p>
+            <div className="flex flex-wrap gap-2 pt-0.5">
+              {allowedRoles.includes('ADMIN') && !allowedRoles.includes('OPERATOR') ? (
+                <button
+                  type="button"
+                  onClick={() => handleLocalDemo('ADMIN')}
+                  className="flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#2563EB] px-3 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-blue-700"
+                >
+                  <Play className="h-3.5 w-3.5 fill-current" />
+                  Launch Local Simulation (Admin)
+                </button>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => handleLocalDemo('OPERATOR')}
+                    className="flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#2563EB] px-3 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-blue-700"
+                  >
+                    <Play className="h-3.5 w-3.5 fill-current" />
+                    Launch Local Simulation (Operator)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleLocalDemo('VIEWER')}
+                    className="flex items-center justify-center gap-1.5 rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] px-3 py-2 text-xs font-semibold text-[#172B4D] transition hover:bg-slate-100"
+                  >
+                    Launch Local Simulation (Viewer)
+                  </button>
+                </>
+              )}
+            </div>
+          </div>
         </div>
       </div>
     </div>

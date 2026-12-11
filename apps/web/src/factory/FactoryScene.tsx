@@ -1,5 +1,5 @@
 import React, { Component, type ReactNode } from 'react';
-import { Canvas } from '@react-three/fiber';
+import { Canvas, useFrame } from '@react-three/fiber';
 import { useFactoryStore } from '../store/useFactoryStore';
 import { WarehouseBuilding } from './WarehouseBuilding';
 import { ConveyorAssembly } from './ConveyorAssembly';
@@ -39,6 +39,20 @@ class CanvasErrorBoundary extends Component<{ children: ReactNode }, CanvasBound
   }
 }
 
+const SimulationLoop: React.FC = () => {
+  const stepSimulation = useFactoryStore((s) => s.stepSimulation);
+  const dataSourceMode = useFactoryStore((s) => s.dataSourceMode);
+  const runState = useFactoryStore((s) => s.runState);
+
+  useFrame((_, delta) => {
+    if (dataSourceMode === 'LOCAL_MOCK' && runState === 'RUNNING') {
+      stepSimulation(Math.min(delta, 0.1));
+    }
+  });
+
+  return null;
+};
+
 export const FactoryScene: React.FC = () => {
   const selectEntity = useFactoryStore((s) => s.selectEntity);
 
@@ -51,6 +65,7 @@ export const FactoryScene: React.FC = () => {
         camera={{ position: [-23, 24, 31], fov: 44, near: 0.2, far: 180 }}
         className="h-full w-full bg-[#E8EFF7]"
       >
+        <SimulationLoop />
         <color attach="background" args={['#E8EFF7']} />
         <fog attach="fog" args={['#E8EFF7', 70, 145]} />
 

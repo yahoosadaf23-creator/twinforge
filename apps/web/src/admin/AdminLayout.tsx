@@ -27,16 +27,34 @@ const ADMIN_LINKS = [
 export const AdminLayout: React.FC = () => {
   const alerts = useFactoryStore((s) => s.alerts);
   const userSession = useFactoryStore((s) => s.userSession);
+  const dataSourceMode = useFactoryStore((s) => s.dataSourceMode);
+  const runState = useFactoryStore((s) => s.runState);
   const awsStatus = useFactoryStore((s) => s.awsStatus);
   const connectAwsCloud = useFactoryStore((s) => s.connectAwsCloud);
+  const stepSimulation = useFactoryStore((s) => s.stepSimulation);
 
   const unresolvedCount = alerts.filter((a) => !a.resolved && a.severity !== 'INFO').length;
 
   useEffect(() => {
-    if (userSession.authenticated && awsStatus === 'DISCONNECTED') {
+    if (
+      userSession.authenticated &&
+      userSession.authProvider === 'COGNITO' &&
+      dataSourceMode !== 'LOCAL_MOCK' &&
+      awsStatus === 'DISCONNECTED'
+    ) {
       connectAwsCloud();
     }
-  }, [userSession.authenticated, awsStatus, connectAwsCloud]);
+  }, [userSession.authenticated, userSession.authProvider, dataSourceMode, awsStatus, connectAwsCloud]);
+
+  useEffect(() => {
+    if (dataSourceMode !== 'LOCAL_MOCK' || runState !== 'RUNNING') {
+      return;
+    }
+    const timer = setInterval(() => {
+      stepSimulation(0.1);
+    }, 100);
+    return () => clearInterval(timer);
+  }, [dataSourceMode, runState, stepSimulation]);
 
   return (
     <div className="flex flex-1 overflow-hidden bg-[#F4F7FB]">

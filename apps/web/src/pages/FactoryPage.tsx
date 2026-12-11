@@ -14,13 +14,20 @@ export const FactoryPage: React.FC = () => {
   const awsError = useFactoryStore((s) => s.awsError);
   const userSession = useFactoryStore((s) => s.userSession);
   const connectAwsCloud = useFactoryStore((s) => s.connectAwsCloud);
+  const switchToLocalSimulation = useFactoryStore((s) => s.switchToLocalSimulation);
   const hasAwsConfig = Boolean(getAwsEndpointConfig());
 
   useEffect(() => {
-    if (userSession.authenticated && hasAwsConfig && awsStatus === 'DISCONNECTED') {
+    if (
+      userSession.authenticated &&
+      userSession.authProvider === 'COGNITO' &&
+      dataSourceMode !== 'LOCAL_MOCK' &&
+      hasAwsConfig &&
+      awsStatus === 'DISCONNECTED'
+    ) {
       connectAwsCloud();
     }
-  }, [userSession.authenticated, hasAwsConfig, awsStatus, connectAwsCloud]);
+  }, [userSession.authenticated, userSession.authProvider, dataSourceMode, hasAwsConfig, awsStatus, connectAwsCloud]);
 
   return (
     <main className="flex flex-1 flex-col gap-3 overflow-hidden bg-[#F4F7FB] p-3.5">
@@ -30,19 +37,28 @@ export const FactoryPage: React.FC = () => {
             <CloudOff className="h-4 w-4 shrink-0 text-[#D97706]" />
             <span>
               <strong>AWS Cloud Disconnected:</strong>{' '}
-              {awsError ?? 'Connect to AWS API Gateway & IoT Core to operate the factory. Local mock mode is disabled.'}
+              {awsError ?? 'Connect to AWS API Gateway & IoT Core or switch to Offline Local Simulation.'}
             </span>
           </div>
-          {hasAwsConfig && (
+          <div className="flex items-center gap-2">
             <button
               type="button"
-              onClick={connectAwsCloud}
-              className="flex items-center gap-1.5 rounded-lg bg-[#2563EB] px-3 py-1 text-[11px] font-semibold text-white hover:bg-blue-700"
+              onClick={switchToLocalSimulation}
+              className="rounded-lg border border-blue-200 bg-[#FFFFFF] px-3 py-1 text-[11px] font-semibold text-[#2563EB] hover:bg-blue-50"
             >
-              <Radio className="h-3 w-3" />
-              Reconnect AWS
+              Use Local Simulation
             </button>
-          )}
+            {hasAwsConfig && (
+              <button
+                type="button"
+                onClick={connectAwsCloud}
+                className="flex items-center gap-1.5 rounded-lg bg-[#2563EB] px-3 py-1 text-[11px] font-semibold text-white hover:bg-blue-700"
+              >
+                <Radio className="h-3 w-3" />
+                Reconnect AWS
+              </button>
+            )}
+          </div>
         </div>
       )}
 

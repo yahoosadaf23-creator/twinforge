@@ -42,6 +42,13 @@ export const TopNavBar: React.FC = () => {
           icon: <Cloud className="h-3.5 w-3.5 text-emerald-600" />,
           title: 'Connected to AWS API Gateway, IoT Core, Step Functions, SiteWise & TwinMaker',
         }
+      : dataSourceMode === 'LOCAL_MOCK'
+      ? {
+          label: 'LOCAL SIMULATION',
+          style: 'border-blue-200 bg-blue-50 text-[#2563EB]',
+          icon: <Cpu className="h-3.5 w-3.5 text-[#2563EB]" />,
+          title: 'Running offline in Local Simulation Engine (not connected to AWS Cloud)',
+        }
       : {
           label: `AWS DISCONNECTED (${awsStatus})`,
           style:
@@ -49,7 +56,7 @@ export const TopNavBar: React.FC = () => {
               ? 'border-red-200 bg-red-50 text-red-700'
               : 'border-amber-200 bg-amber-50 text-amber-800',
           icon: <WifiOff className="h-3.5 w-3.5 text-[#D97706]" />,
-          title: 'Not connected to AWS Cloud. Local mock simulation is disabled.',
+          title: 'Not connected to AWS Cloud. Switch to Local Simulation or connect AWS Cloud.',
         };
 
   return (

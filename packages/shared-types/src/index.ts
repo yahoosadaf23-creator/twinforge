@@ -139,7 +139,7 @@ export interface ControlStationState {
 }
 
 export type SimulationRunState = 'IDLE' | 'RUNNING' | 'PAUSED';
-export type DataSourceMode = 'AWS_CONNECTED' | 'AWS_DISCONNECTED';
+export type DataSourceMode = 'LOCAL_MOCK' | 'AWS_CONNECTED' | 'AWS_DISCONNECTED';
 export type CameraPreset = 'orbit' | 'top' | 'isometric' | 'follow-truck';
 
 export type SelectableEntity =
@@ -220,7 +220,7 @@ export interface UserSession {
   username: string;
   email?: string;
   role: 'ADMIN' | 'OPERATOR' | 'VIEWER';
-  authProvider: 'COGNITO';
+  authProvider: 'COGNITO' | 'LOCAL_DEMO';
   idToken?: string;
   accessToken?: string;
   authenticated: boolean;

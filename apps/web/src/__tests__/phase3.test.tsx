@@ -162,4 +162,24 @@ describe('TwinForge Phase 5 Cognito RBAC & AWS-Backed Admin Console', () => {
     expect(screen.getByText('Colour-Wise Inventory & Delivery History')).toBeInTheDocument();
     expect(screen.getByText('BOX-0001')).toBeInTheDocument();
   });
+
+  it('allows launching explicit Offline Local Simulation Demo with RBAC separation', () => {
+    render(
+      <MemoryRouter>
+        <UserLoginPage />
+        <AdminLoginPage />
+      </MemoryRouter>
+    );
+
+    expect(screen.getByRole('button', { name: /Launch Local Simulation \(Operator\)/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Launch Local Simulation \(Viewer\)/i })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /Launch Local Simulation \(Admin\)/i }));
+
+    const session = useFactoryStore.getState().userSession;
+    expect(session.authenticated).toBe(true);
+    expect(session.authProvider).toBe('LOCAL_DEMO');
+    expect(session.role).toBe('ADMIN');
+    expect(useFactoryStore.getState().dataSourceMode).toBe('LOCAL_MOCK');
+  });
 });

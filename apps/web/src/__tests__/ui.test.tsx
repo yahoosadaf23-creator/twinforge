@@ -110,4 +110,27 @@ describe('TwinForge Phase 5 AWS-Only UI Components', () => {
     expect(screen.getByText('AGV-Titan 01')).toBeInTheDocument();
     expect(screen.getByText('87.5%')).toBeInTheDocument();
   });
+
+  it('supports offline LOCAL SIMULATION mode for offline live demos without claiming AWS connectivity', () => {
+    useFactoryStore.getState().enterLocalDemo('OPERATOR');
+
+    render(
+      <MemoryRouter>
+        <TopNavBar />
+        <SimulationToolbar />
+      </MemoryRouter>
+    );
+
+    expect(screen.getByText('LOCAL SIMULATION')).toBeInTheDocument();
+    expect(screen.queryByText('AWS CONNECTED')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /start/i }));
+    fireEvent.click(screen.getByRole('button', { name: /generate box/i }));
+    useFactoryStore.getState().stepSimulation(0.5);
+
+    const state = useFactoryStore.getState();
+    expect(state.runState).toBe('RUNNING');
+    expect(state.boxes.length).toBeGreaterThanOrEqual(1);
+    expect(state.simTimeSec).toBeGreaterThan(0);
+  });
 });
